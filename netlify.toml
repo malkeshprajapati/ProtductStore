@@ -1,0 +1,8 @@
+# Client-side routes are handled by public/_redirects.
+[build]
+  command = "npm run build"
+  publish = "build"
+
+[build.environment]
+  # Keep in step with "engines" in package.json.
+  NODE_VERSION = "22.22.2"
