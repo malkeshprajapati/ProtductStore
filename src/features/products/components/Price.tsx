@@ -5,13 +5,15 @@ interface PriceProps {
   price: number
   discountPercentage: number
   large?: boolean
+  /** Set to false where the discount is already shown, such as on a card. */
+  badge?: boolean
 }
 
-export function Price({ price, discountPercentage, large }: PriceProps) {
+export function Price({ price, discountPercentage, large, badge = true }: PriceProps) {
   const percent = Math.round(discountPercentage)
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-      <span className={`font-bold ${large ? 'text-3xl' : 'text-lg'}`}>
+      <span className={`font-bold ${large ? 'text-4xl' : 'text-lg'}`}>
         {formatPrice(salePrice(price, discountPercentage))}
       </span>
       {percent > 0 && (
@@ -20,9 +22,11 @@ export function Price({ price, discountPercentage, large }: PriceProps) {
             <span className="sr-only">Original price </span>
             {formatPrice(price)}
           </s>
-          <span className="rounded bg-positive-soft px-1.5 py-0.5 text-xs font-bold">
-            {percent}% off
-          </span>
+          {badge && (
+            <span className="rounded-full bg-positive-soft px-2.5 py-1 text-xs font-bold">
+              {percent}% off
+            </span>
+          )}
         </>
       )}
     </p>

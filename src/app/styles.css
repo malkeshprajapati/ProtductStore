@@ -12,6 +12,8 @@
   --color-surface: #f6f8fb;
   --color-positive: #3cb371;
   --color-positive-soft: #e6f5ec;
+
+  --shadow-card: 0 1px 2px rgb(13 27 42 / 0.04), 0 12px 28px -8px rgb(13 27 42 / 0.16);
 }
 
 @layer base {

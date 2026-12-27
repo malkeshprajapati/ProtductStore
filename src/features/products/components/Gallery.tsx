@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ProductImage } from '@/components/ui/ProductImage'
 
 const arrow =
-  'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-line bg-white transition-colors hover:border-brand hover:text-brand'
+  'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white shadow-card transition-colors hover:text-brand'
 
 export function Gallery({ images, title }: { images: string[]; title: string }) {
   const [index, setIndex] = useState(0)
@@ -12,7 +12,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
 
   return (
     <div>
-      <div className="relative aspect-square rounded-2xl bg-surface p-8">
+      <div className="relative aspect-square rounded-3xl bg-surface p-8 sm:p-12">
         <ProductImage
           src={images[index]}
           alt={several ? `${title}, image ${index + 1} of ${images.length}` : title}
@@ -38,7 +38,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
                 aria-label={`Show image ${position + 1}`}
                 aria-current={position === index}
                 onClick={() => setIndex(position)}
-                className={`size-18 rounded-lg border-2 bg-surface p-1.5 transition-colors ${
+                className={`size-20 rounded-xl border-2 bg-surface p-1.5 transition-colors ${
                   position === index ? 'border-brand' : 'border-transparent hover:border-line'
                 }`}
               >

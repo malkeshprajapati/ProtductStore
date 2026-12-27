@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Building2, Coins, CreditCard, IdCard, Mail, UserRound, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
@@ -23,10 +24,21 @@ interface User {
   crypto: { coin: string; wallet: string }
 }
 
-function Section({ title, rows }: { title: string; rows: [label: string, value: ReactNode][] }) {
+interface SectionProps {
+  icon: LucideIcon
+  title: string
+  rows: [label: string, value: ReactNode][]
+}
+
+function Section({ icon: Icon, title, rows }: SectionProps) {
   return (
     <section className="rounded-2xl border border-line p-6">
-      <h2 className="mb-4 font-bold text-brand">{title}</h2>
+      <h2 className="mb-5 flex items-center gap-3 text-lg font-bold">
+        <span className="grid size-10 place-items-center rounded-full bg-brand-soft text-brand">
+          <Icon className="size-5" aria-hidden />
+        </span>
+        {title}
+      </h2>
       <dl className="space-y-3 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6">
@@ -48,7 +60,7 @@ export function ProfilePage() {
   if (isPending) {
     return (
       <div role="status" aria-label="Loading profile" className="space-y-6">
-        <Skeleton className="h-24" />
+        <Skeleton className="h-44 rounded-3xl" />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-44" />
@@ -75,11 +87,11 @@ export function ProfilePage() {
   return (
     <>
       <title>My profile · Store</title>
-      <header className="mb-8 flex items-center gap-5">
-        <img src={user.image} alt="" className="size-20 rounded-full bg-brand-soft" />
+      <header className="mb-8 flex items-center gap-5 rounded-3xl bg-linear-120 from-ink to-brand p-6 text-white sm:p-10">
+        <img src={user.image} alt="" className="size-20 shrink-0 rounded-full bg-white sm:size-24" />
         <div className="min-w-0">
-          <h1 className="text-3xl font-bold">{name}</h1>
-          <p className="mt-1 text-muted">
+          <h1 className="text-3xl font-bold sm:text-4xl">{name}</h1>
+          <p className="mt-1 text-white/80">
             {user.company.title}, {user.company.name}
           </p>
         </div>
@@ -87,6 +99,7 @@ export function ProfilePage() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         <Section
+          icon={UserRound}
           title="Personal"
           rows={[
             ['Age', user.age],
@@ -95,6 +108,7 @@ export function ProfilePage() {
           ]}
         />
         <Section
+          icon={Mail}
           title="Contact"
           rows={[
             ['Email', user.email],
@@ -106,6 +120,7 @@ export function ProfilePage() {
           ]}
         />
         <Section
+          icon={Building2}
           title="Company"
           rows={[
             ['Name', user.company.name],
@@ -114,6 +129,7 @@ export function ProfilePage() {
           ]}
         />
         <Section
+          icon={CreditCard}
           title="Bank"
           rows={[
             ['Card type', user.bank.cardType],
@@ -122,6 +138,7 @@ export function ProfilePage() {
           ]}
         />
         <Section
+          icon={Coins}
           title="Crypto"
           rows={[
             ['Coin', user.crypto.coin],
@@ -129,6 +146,7 @@ export function ProfilePage() {
           ]}
         />
         <Section
+          icon={IdCard}
           title="Other"
           rows={[
             ['Role', <span className="capitalize">{user.role}</span>],

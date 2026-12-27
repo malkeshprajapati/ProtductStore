@@ -85,6 +85,24 @@ export const catalogQuery = (filters: CatalogFilters) =>
     },
   })
 
+/** Enough of the catalogue to merchandise the home page: hero, category tiles and deals. */
+export const showcaseQuery = queryOptions({
+  queryKey: ['products', 'showcase'],
+  queryFn: ({ signal }) =>
+    request<ProductPage>(`products?limit=200&select=${SUMMARY_FIELDS}`, { signal }),
+  select: ({ products }) => products,
+  staleTime: 10 * 60_000,
+})
+
+/** The best-rated products of a category. */
+export const relatedQuery = (category: string) =>
+  queryOptions({
+    queryKey: ['products', 'related', category],
+    queryFn: ({ signal }) =>
+      request<ProductPage>(catalogPath({ q: '', category, sort: 'rating' }, 0), { signal }),
+    select: ({ products }) => products,
+  })
+
 export const productQuery = (id: string) =>
   queryOptions({
     queryKey: ['products', 'detail', id],

@@ -37,7 +37,7 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (q: st
       }}
     >
       <Search
-        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
+        className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-muted"
         aria-hidden
       />
       <input
@@ -50,7 +50,7 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (q: st
           window.clearTimeout(timer.current)
           timer.current = window.setTimeout(commit, DEBOUNCE_MS)
         }}
-        className="h-11 w-full rounded-lg border border-line pr-3 pl-10 transition-colors hover:border-muted"
+        className="h-11 w-full rounded-full border border-line bg-surface pr-4 pl-11 text-sm transition-colors hover:border-muted focus:bg-white"
       />
     </form>
   )

@@ -1,4 +1,4 @@
-import { CircleAlert, ShoppingBag } from 'lucide-react'
+import { BadgePercent, CircleAlert, Search, ShoppingBag, Star } from 'lucide-react'
 import { useActionState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { Button } from '@/components/ui/Button'
@@ -10,6 +10,12 @@ import { login } from './api'
 
 // Published test account: https://dummyjson.com/docs/auth
 const DEMO = { username: 'emilys', password: 'emilyspass' }
+
+const BENEFITS = [
+  { icon: Search, text: 'Search the whole store in seconds' },
+  { icon: BadgePercent, text: 'See every discount and what you save' },
+  { icon: Star, text: 'Read ratings and customer reviews' },
+]
 
 interface FormState {
   username: string
@@ -46,21 +52,34 @@ export function LoginPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-2">
       <title>Log in · Store</title>
-      <section className="hidden flex-col justify-between bg-ink p-12 text-white lg:flex">
-        <p className="flex items-center gap-2 text-xl font-bold">
-          <ShoppingBag className="size-6" aria-hidden />
+      <section className="hidden flex-col justify-between bg-linear-160 from-ink to-brand p-14 text-white lg:flex">
+        <p className="flex items-center gap-2 text-2xl font-bold">
+          <ShoppingBag className="size-7" aria-hidden />
           Store
         </p>
-        <p className="max-w-md text-4xl leading-tight font-bold">
-          Find the right product, with the details that matter.
+        <p className="max-w-lg text-5xl leading-[1.1] font-bold text-balance xl:text-6xl">
+          Everything you love, in one store.
         </p>
-        <p className="text-sm text-white/70">Search, compare prices and read customer reviews.</p>
+        <ul className="space-y-4">
+          {BENEFITS.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-center gap-4">
+              <span className="grid size-11 place-items-center rounded-full bg-white/15">
+                <Icon className="size-5" aria-hidden />
+              </span>
+              {text}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="grid place-items-center px-4 py-12">
         <div className="w-full max-w-sm">
-          <h1 className="text-3xl font-bold">Welcome back</h1>
-          <p className="mt-2 mb-8 text-muted">Log in to browse the catalogue.</p>
+          <p className="mb-10 flex items-center gap-2 text-2xl font-bold text-brand lg:hidden">
+            <ShoppingBag className="size-7" aria-hidden />
+            Store
+          </p>
+          <h1 className="text-4xl font-bold">Welcome back</h1>
+          <p className="mt-2 mb-8 text-muted">Log in to explore the store.</p>
 
           <form action={action} noValidate className="space-y-5">
             <Field

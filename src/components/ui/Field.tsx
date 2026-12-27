@@ -9,7 +9,7 @@ export function Field({ label, ...props }: ComponentProps<'input'> & { label: st
       </label>
       <input
         id={id}
-        className="h-11 w-full rounded-lg border border-line bg-white px-3.5 transition-colors hover:border-muted"
+        className="h-12 w-full rounded-lg border border-line bg-white px-3.5 transition-colors hover:border-muted"
         {...props}
       />
     </div>

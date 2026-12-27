@@ -1,42 +1,55 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { useSearchParams, type NavigateOptions } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { catalogQuery, categoriesQuery } from './api'
+import { categoryLabel } from './categories'
 import { InfiniteScrollTrigger } from './components/InfiniteScrollTrigger'
 import { ProductCard } from './components/ProductCard'
-import { SearchBox } from './components/SearchBox'
+import { Showcase } from './components/Showcase'
 import { readFilters, SORTS, writeFilters, type CatalogFilters, type Sort } from './filters'
 
-const grid = 'grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4'
+const grid = 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
 const select =
-  'h-11 min-w-0 flex-1 rounded-lg border border-line bg-white px-3 text-sm transition-colors hover:border-muted md:flex-none'
+  'h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-sm transition-colors hover:border-muted sm:flex-none'
 
 export function CatalogPage() {
   const [params, setParams] = useSearchParams()
   const filters = readFilters(params)
-  const update = (change: Partial<CatalogFilters>, replace = false) =>
-    setParams(writeFilters({ ...filters, ...change }), { replace })
+  const update = (change: Partial<CatalogFilters>, options?: NavigateOptions) =>
+    setParams(writeFilters({ ...filters, ...change }), options)
 
   const { data: categories = [] } = useQuery(categoriesQuery)
   const catalog = useInfiniteQuery(catalogQuery(filters))
   const products = catalog.data?.pages.flatMap((page) => page.products) ?? []
   const total = catalog.data?.pages[0]?.total
 
-  const categoryName = categories.find(({ slug }) => slug === filters.category)?.name
-  const heading = filters.q ? `Results for “${filters.q}”` : (categoryName ?? 'All products')
+  const home = !filters.q && !filters.category
+  // The showcase has its own main heading.
+  const Heading = home ? 'h2' : 'h1'
+  const heading = filters.q
+    ? `Results for “${filters.q}”`
+    : filters.category
+      ? categoryLabel(filters.category)
+      : 'All products'
 
   return (
     <>
       <title>{`${heading} · Store`}</title>
-      <div className="mb-8 flex flex-col gap-3 md:flex-row">
-        <SearchBox
-          value={filters.q}
-          // Refining a search replaces the history entry instead of adding one per pause.
-          onSearch={(q) => update({ q, category: '' }, filters.q !== '')}
-        />
-        <div className="flex gap-3">
+      {home && <Showcase />}
+
+      <div
+        id="products"
+        className={`mb-6 flex scroll-mt-32 flex-wrap items-end justify-between gap-4 ${home ? 'mt-10' : ''}`}
+      >
+        <div className="min-w-0">
+          <Heading className="text-2xl font-bold break-words sm:text-3xl">{heading}</Heading>
+          <p aria-live="polite" className="mt-1 min-h-5 text-sm text-muted">
+            {total !== undefined && `${total} ${total === 1 ? 'product' : 'products'}`}
+          </p>
+        </div>
+        <div className="flex w-full gap-3 sm:w-auto">
           <select
             aria-label="Category"
             value={filters.category}
@@ -44,16 +57,19 @@ export function CatalogPage() {
             className={select}
           >
             <option value="">All categories</option>
-            {categories.map(({ slug, name }) => (
+            {categories.map(({ slug }) => (
               <option key={slug} value={slug}>
-                {name}
+                {categoryLabel(slug)}
               </option>
             ))}
           </select>
           <select
             aria-label="Sort by"
             value={filters.sort}
-            onChange={(event) => update({ sort: event.target.value as Sort })}
+            // Stay at the list: on the home page it sits below the showcase.
+            onChange={(event) =>
+              update({ sort: event.target.value as Sort }, { preventScrollReset: true })
+            }
             className={select}
           >
             {Object.entries(SORTS).map(([value, { label }]) => (
@@ -65,20 +81,16 @@ export function CatalogPage() {
         </div>
       </div>
 
-      <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="min-w-0 text-3xl font-bold break-words">{heading}</h1>
-        <p aria-live="polite" className="shrink-0 text-sm text-muted">
-          {total !== undefined && `${total} ${total === 1 ? 'product' : 'products'}`}
-        </p>
-      </div>
-
       {catalog.isPending ? (
         <div role="status" aria-label="Loading products" className={grid}>
           {Array.from({ length: 8 }, (_, index) => (
-            <div key={index} className="space-y-3">
-              <Skeleton className="aspect-square rounded-2xl" />
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-5 w-1/3" />
+            <div key={index} className="overflow-hidden rounded-2xl border border-line">
+              <Skeleton className="aspect-square rounded-none" />
+              <div className="space-y-3 p-4">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-6 w-1/3" />
+              </div>
             </div>
           ))}
         </div>
