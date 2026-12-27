@@ -1,8 +1,9 @@
+
 # Client-side routes are handled by public/_redirects.
+
 [build]
   command = "npm run build"
   publish = "build"
-  base = "feature/storefront-ui-redesign"
 
 [build.environment]
   # Keep in step with "engines" in package.json.
