@@ -1,13 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router'
+import { useRegion } from '@/features/region/useRegion'
 import { categoriesQuery } from '../api'
-import { categoryLabel, categoryPath } from '../categories'
+import { categoryPath } from '../categories'
 import { readFilters } from '../filters'
 
 /** Every category in one swipeable row. */
 export function CategoryNav() {
-  const { data: categories = [] } = useQuery(categoriesQuery)
+  const { key: region, language, t } = useRegion()
+  const { data: categories = [] } = useQuery(categoriesQuery(region))
   const { pathname, search } = useLocation()
   const { category, q } = readFilters(new URLSearchParams(search))
 
@@ -20,22 +22,22 @@ export function CategoryNav() {
     if (!row || !current) return
     const offset = current.getBoundingClientRect().left - row.getBoundingClientRect().left
     row.scrollLeft += offset - (row.clientWidth - current.clientWidth) / 2
-  }, [category, pathname, categories.length])
+  }, [category, pathname, categories.length, language])
 
   const links = [
-    { to: '/', label: 'All', active: !category && !q },
-    ...categories.map(({ slug }) => ({
+    { to: '/', label: t('all'), active: !category && !q },
+    ...categories.map(({ slug, name }) => ({
       to: categoryPath(slug),
-      label: categoryLabel(slug),
+      label: name,
       active: category === slug,
     })),
   ]
 
   return (
-    <nav aria-label="Categories" className="border-t border-line">
+    <nav aria-label={t('categories')} className="border-t border-line">
       <ul
         ref={list}
-        className="mx-auto flex h-11 max-w-7xl gap-6 overflow-x-auto mask-r-from-92% px-4 [scrollbar-width:none] sm:px-6"
+        className="mx-auto flex h-11 max-w-7xl gap-6 overflow-x-auto ltr:mask-r-from-92% rtl:mask-l-from-92% px-4 [scrollbar-width:none] sm:px-6"
       >
         {links.map(({ to, label, active }) => {
           const current = pathname === '/' && active

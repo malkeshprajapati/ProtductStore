@@ -1,9 +1,9 @@
 # Product Store
 
-A product catalogue: log in, search, filter and sort products, and view product and profile details.
-Data comes from [DummyJSON](https://dummyjson.com).
+A demo store with an admin panel. Everything is stored in Firebase; the starting catalogue
+comes from [DummyJSON](https://dummyjson.com).
 
-**Stack:** React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, Vitest.
+**Stack:** React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, Firebase, Vitest.
 
 ## Getting started
 
@@ -11,20 +11,87 @@ Requires Node 22.22.2 or later.
 
 ```sh
 npm install
-npm run dev        # http://localhost:3000
+npm run dev:local  # http://localhost:3000, with a Firebase on this computer
 ```
+
+`dev:local` needs Java 25 or later. It starts afresh each time, with two test accounts
+(`owner@example.com` for `/admin` and `shopper@example.com` for the store, password `testing123`),
+and cannot reach the real project. `npm run dev` uses the real one, set in `src/lib/env.ts`.
 
 The API defaults to `https://dummyjson.com`. To use another, copy `.env.example` to `.env` and set
 `VITE_API_BASE_URL`.
 
 | Command             | Purpose                                |
 | ------------------- | -------------------------------------- |
-| `npm run dev`       | Development server                     |
+| `npm run dev`       | Development server, real Firebase      |
+| `npm run dev:local` | Development server, local Firebase     |
 | `npm run build`     | Type-check and build into `build/`     |
 | `npm run preview`   | Serve the production build             |
 | `npm test`          | Run the tests                          |
+| `npm run test:rules` | Test the security rules (Java 25)     |
 | `npm run lint`      | Lint                                   |
 | `npm run typecheck` | Type-check only                        |
+
+## Admin panel
+
+Open `/admin` to manage products, stock, categories, the home page,
+countries, translations, orders, returns, coupons, customers and reviews, and to see sales.
+
+**Data** exports a copy, imports a catalogue and goes back to the original one. The first save sets up
+an empty store from the demo catalogue.
+
+## Data
+
+Everything is in Firestore; `features/store/documents.ts` lists the collections. Pages do not deal
+with them: they read one `StoreData`, holding what the signed-in person may see, and save by giving
+`updateStore` a function that changes it. `features/store/db.ts` writes just the documents that
+differ, in one transaction, and applies the change again if someone else got in first.
+
+Each browser keeps a copy of the public catalogue and asks only for what is newer, which is why
+every document has an `updatedAt` and deleted products leave a marker behind. An open page looks for
+changes every five minutes and when it is returned to.
+
+Carts, wishlists, country and language are kept in the browser and copied to the account (`lib/synced.ts`), so they
+work offline and follow people between devices.
+
+## Accounts and roles
+
+`src/lib/firebase.ts` holds every call to Firebase, and `firestore.rules` decides who may do what:
+
+- `users/{account id}`: name, email and phone, kept by the person themselves.
+- `staff/{account id}`: the one owner. No app can write here, only the Firebase console.
+
+The store (`/login`) and the admin panel (`/admin/login`) have separate logins. The owner's account
+works in both, shoppers' accounts only in the store. Both can be signed in at once in one browser;
+links between the two load the page afresh.
+
+The rules also cover orders. A shopper can only place an order for themselves, take from stock what
+that order contains, cancel it before it is packed and ask to return it. **They cannot check its
+prices**, or that stock was taken at all, so someone going around the app could place a wrong order.
+Before selling for real, move placing orders to a Cloud Function, which needs the Blaze plan.
+
+To set or change the owner, use the Firebase console: create `staff/{account id}` with the
+text fields `email`, `name` and `role` (`owner`).
+
+## Countries and languages
+
+Catalogue prices are in US dollars before tax. `features/region` converts them for the shopper's
+country, adds tax where prices include it, and rounds; a product can also have its own price in a
+country. Exchange rates, tax and delivery are set by hand under **Countries**.
+
+The store is in English, Arabic (right to left) and Hindi. Its own text is in
+`features/region/messages.ts`; the catalogue's is translated in the admin panel.
+
+## Orders
+
+The checkout is a **simulation**: it takes no payment, asks for no card details and sends no email.
+`features/orders/changes.ts` holds every rule for changing an order. Placing one checks stock,
+prices and the coupon again and takes the stock in a single step.
+
+## Activity log
+
+`features/store/activity.ts` writes the log by comparing the store before and after each admin save,
+so pages have nothing to do. When you add something to `StoreData`, describe its changes there.
 
 ## Structure
 
@@ -32,13 +99,13 @@ The API defaults to `https://dummyjson.com`. To use another, copy `.env.example`
 src/
   app/          Providers, routes, global styles and design tokens
   components/   Shared UI and the page layout
-  features/     One folder per domain: auth, products, profile
-  lib/          API client, session store, environment, formatting
+  features/     One folder per domain: admin, auth, orders, products, profile, region, store,
+                wishlist
+  lib/          Firebase, API client, session, environment, formatting
   test/         Test setup and helpers
 ```
 
 - **Server data** lives in TanStack Query. Components never call `fetch` directly.
 - **Filters** live in the URL, so views can be shared and the back button works.
-- **The session** lives in `lib/session.ts`. The API client renews expired access tokens and ends the
-  session when renewal is rejected.
+- **The session** in `lib/session.ts` mirrors who Firebase says is signed in.
 - **Colours and fonts** are defined once, in `src/app/styles.css`.

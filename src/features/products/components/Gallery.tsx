@@ -1,11 +1,13 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { ProductImage } from '@/components/ui/ProductImage'
+import { useRegion } from '@/features/region/useRegion'
 
 const arrow =
   'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white shadow-card transition-colors hover:text-brand'
 
 export function Gallery({ images, title }: { images: string[]; title: string }) {
+  const { t } = useRegion()
   const [index, setIndex] = useState(0)
   const step = (by: number) => setIndex((index + by + images.length) % images.length)
   const several = images.length > 1
@@ -15,16 +17,16 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
       <div className="relative aspect-square rounded-3xl bg-surface p-8 sm:p-12">
         <ProductImage
           src={images[index]}
-          alt={several ? `${title}, image ${index + 1} of ${images.length}` : title}
+          alt={several ? t('imageOf', { title, n: index + 1, total: images.length }) : title}
           className="size-full"
         />
         {several && (
           <>
-            <button type="button" aria-label="Previous image" onClick={() => step(-1)} className={`${arrow} left-3`}>
-              <ChevronLeft className="size-5" aria-hidden />
+            <button type="button" aria-label={t('previousImage')} onClick={() => step(-1)} className={`${arrow} start-3`}>
+              <ChevronLeft className="size-5 rtl:-scale-x-100" aria-hidden />
             </button>
-            <button type="button" aria-label="Next image" onClick={() => step(1)} className={`${arrow} right-3`}>
-              <ChevronRight className="size-5" aria-hidden />
+            <button type="button" aria-label={t('nextImage')} onClick={() => step(1)} className={`${arrow} end-3`}>
+              <ChevronRight className="size-5 rtl:-scale-x-100" aria-hidden />
             </button>
           </>
         )}
@@ -35,7 +37,7 @@ export function Gallery({ images, title }: { images: string[]; title: string }) 
             <li key={image}>
               <button
                 type="button"
-                aria-label={`Show image ${position + 1}`}
+                aria-label={t('showImage', { n: position + 1 })}
                 aria-current={position === index}
                 onClick={() => setIndex(position)}
                 className={`size-20 rounded-xl border-2 bg-surface p-1.5 transition-colors ${

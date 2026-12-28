@@ -1,50 +1,81 @@
-import { LogOut, ShoppingBag } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Heart, LogOut, ShoppingBag } from 'lucide-react'
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { Avatar } from '@/components/ui/Avatar'
+import { PageLoader } from '@/components/ui/PageLoader'
+import { CartLink } from '@/features/orders/components/CartLink'
+import { homeQuery } from '@/features/products/api'
 import { CategoryNav } from '@/features/products/components/CategoryNav'
 import { HeaderSearch } from '@/features/products/components/HeaderSearch'
-import { setSession, useSession } from '@/lib/session'
+import { RegionSwitcher } from '@/features/region/RegionSwitcher'
+import { regionsQuery, useDocumentLanguage, useRegion } from '@/features/region/useRegion'
+import { logOut } from '@/lib/firebase'
+import { useSession } from '@/lib/session'
 
 export function AppShell() {
-  const user = useSession()?.user
+  const name = useSession()?.user.name ?? ''
+  const { key: region, t } = useRegion()
+  const announcement = useQuery(homeQuery(region)).data?.announcement
+  const { isPending } = useQuery(regionsQuery)
+  useDocumentLanguage()
+
+  // Wait for the store's countries, rather than show one country's prices and then another's.
+  if (isPending) return <PageLoader />
 
   return (
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
-        className="sr-only z-20 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-20 rounded-lg bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-2 focus:start-2"
       >
-        Skip to content
+        {t('skip')}
       </a>
+      {announcement?.enabled && announcement.text && (
+        <p className="bg-ink px-4 py-2.5 text-center text-sm text-white">{announcement.text}</p>
+      )}
       {/* On small screens the logo row scrolls away, leaving search and categories. */}
       <header className="sticky -top-17 z-10 border-b border-line bg-white sm:top-0">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-8 sm:px-6">
-          <Link to="/" className="mr-auto flex items-center gap-2 text-2xl font-bold text-brand">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-8 sm:px-6">
+          <Link to="/" className="me-auto flex items-center gap-2 text-2xl font-bold text-brand">
             <ShoppingBag className="size-7" aria-hidden />
             Store
           </Link>
           <div className="order-last flex w-full sm:order-none sm:max-w-2xl sm:flex-1">
             <HeaderSearch />
           </div>
-          <div className="flex items-center gap-1 sm:ml-auto">
+          <div className="flex items-center gap-1 sm:ms-auto">
+            <RegionSwitcher />
+            <NavLink
+              to="/wishlist"
+              aria-label={t('wishlist')}
+              className={({ isActive }) =>
+                `hidden size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-surface sm:grid ${
+                  isActive ? 'bg-brand-soft text-brand' : 'text-muted hover:text-ink'
+                }`
+              }
+            >
+              <Heart className="size-5" aria-hidden />
+            </NavLink>
+            <CartLink />
             <NavLink
               to="/profile"
-              aria-label="My profile"
+              aria-label={t('profile')}
               className={({ isActive }) =>
-                `flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold transition-colors hover:bg-surface sm:pr-4 ${
+                `flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold transition-colors hover:bg-surface sm:pe-4 ${
                   isActive ? 'bg-brand-soft text-brand' : ''
                 }`
               }
             >
-              <img src={user?.image} alt="" className="size-8 rounded-full bg-brand-soft" />
-              <span className="hidden sm:inline">{user?.firstName}</span>
+              <Avatar name={name} className="size-8" />
+              <span className="hidden max-w-32 truncate sm:inline">{name.split(' ')[0]}</span>
             </NavLink>
             <button
               type="button"
-              onClick={() => setSession(null)}
-              className="flex h-11 items-center gap-2 rounded-full px-3 text-sm font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+              onClick={() => void logOut()}
+              className="flex h-11 items-center gap-2 rounded-full px-2 text-sm sm:px-3 font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
             >
               <LogOut className="size-4.5" aria-hidden />
-              <span className="sr-only lg:not-sr-only">Log out</span>
+              <span className="sr-only lg:not-sr-only">{t('logOut')}</span>
             </button>
           </div>
         </div>
@@ -64,17 +95,19 @@ export function AppShell() {
               <ShoppingBag className="size-6" aria-hidden />
               Store
             </p>
-            <p className="mt-2 text-sm text-white/70">Everything you love, in one store.</p>
+            <p className="mt-2 text-sm text-white/70">{t('tagline')}</p>
           </div>
-          <nav aria-label="Footer" className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+          <nav aria-label={t('footer')} className="flex flex-wrap gap-x-8 gap-y-3 text-sm">
             {[
-              ['/', 'All products'],
-              ['/?sort=rating#products', 'Top rated'],
-              ['/#deals', 'Top deals'],
-              ['/profile', 'My profile'],
+              ['/', t('allProducts')],
+              ['/?sort=rating#products', t('topRated')],
+              ['/#deals', t('topDeals')],
+              ['/orders', t('orders')],
+              ['/wishlist', t('wishlist')],
+              ['/profile', t('profile')],
             ].map(([to, label]) => (
               <Link
-                key={label}
+                key={to}
                 to={to!}
                 className="text-white/80 outline-white hover:text-white hover:underline"
               >

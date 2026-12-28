@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function at(kind, id) {
+      return /databases/$(database)/documents/$(kind)/$(id);
+    }
+    function signedInAs(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    // The one owner is named in `staff`, which nobody can write to from an app. It can only be
+    // changed in the Firebase console.
+    function isOwner() {
+      return request.auth != null
+        && get(at('staff', request.auth.uid)).data.role == 'owner';
+    }
+    // Every store document says when it changed, so that browsers can ask for what is new.
+    function stamped() {
+      return request.resource.data.updatedAt == request.time;
+    }
+    function changes(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    // ——— Accounts ———
+
+    // One record per account, kept by its owner. The email must be the one they signed in with.
+    match /users/{uid} {
+      allow get: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['email', 'name', 'phone', 'verified'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.verified == request.auth.token.email_verified
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 40;
+    }
+
+    match /staff/{uid} {
+      allow get: if signedInAs(uid);
+    }
+
+    match /carts/{uid} {
+      allow get: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && stamped()
+        && request.resource.data.keys().hasOnly(['lines', 'coupon', 'updatedAt'])
+        && request.resource.data.lines is list && request.resource.data.lines.size() <= 200
+        && request.resource.data.coupon is string && request.resource.data.coupon.size() <= 100;
+    }
+    match /wishlists/{uid} {
+      allow get: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && stamped()
+        && request.resource.data.keys().hasOnly(['ids', 'updatedAt'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 500;
+    }
+
+    match /preferences/{uid} {
+      allow get: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && stamped()
+        && request.resource.data.keys().hasOnly(['country', 'language', 'updatedAt'])
+        && request.resource.data.get('country', '').size() <= 2
+        && request.resource.data.get('language', '').size() <= 5;
+    }
+
+    // ——— Catalogue ———
+
+    // A shopper may change stock and coupon counts only together with their order: the order named
+    // in `lastOrder` must be created, or cancelled, in the same step.
+    function orderBefore() {
+      return at('orders', string(request.resource.data.lastOrder));
+    }
+    function placing() {
+      return !exists(orderBefore());
+    }
+    function cancelling() {
+      return get(orderBefore()).data.status != 'cancelled'
+        && getAfter(orderBefore()).data.status == 'cancelled';
+    }
+    function stockFollowsOrder(productId) {
+      let taken = resource.data.stock - request.resource.data.stock;
+      let order = getAfter(orderBefore()).data;
+      return changes(['stock', 'lastOrder', 'updatedAt'])
+        && order.userId == request.auth.uid
+        && request.resource.data.stock >= 0
+        && ((placing() && taken == order.quantities[productId])
+          || (cancelling() && taken == -1 * order.quantities[productId]));
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow create, update: if stamped() && isOwner();
+      allow update: if stamped() && request.auth != null && stockFollowsOrder(id);
+    }
+    match /drafts/{id} {
+      allow read: if isOwner();
+      allow create, update: if stamped() && isOwner();
+      allow delete: if isOwner();
+    }
+    match /categories/{slug} {
+      allow read: if true;
+      allow create, update: if stamped() && isOwner();
+    }
+    match /settings/{name} {
+      allow read: if true;
+      allow create, update: if stamped() && name in ['home', 'regions'] && isOwner();
+    }
+
+    // Shoppers write one review of each product they received. The owner decides what is published.
+    match /reviews/{id} {
+      allow get: if request.auth != null && resource == null;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwner();
+      allow create, update: if stamped() && isOwner();
+      allow create: if stamped() && request.auth != null
+        && isOwnReview(id, request.resource.data);
+      allow delete: if isOwner();
+    }
+    function isOwnReview(id, review) {
+      let order = get(at('orders', string(review.order))).data;
+      return review.keys().hasOnly(['id', 'productId', 'userId', 'order', 'status', 'rating',
+          'comment', 'reviewerName', 'date', 'updatedAt'])
+        && review.userId == request.auth.uid
+        && review.id == id && id == string(review.productId) + '_' + request.auth.uid
+        && review.status == 'pending'
+        && review.rating is int && review.rating >= 1 && review.rating <= 5
+        && review.comment is string && review.comment.size() <= 1000
+        && review.reviewerName is string && review.reviewerName.size() <= 100
+        && review.date is string && review.date.size() <= 40
+        && order.userId == request.auth.uid && order.status == 'delivered'
+        && string(review.productId) in order.quantities;
+    }
+
+    // Shoppers can look up a code they know, but not list them.
+    match /coupons/{code} {
+      allow get: if request.auth != null;
+      allow list: if isOwner();
+      allow create, update: if stamped() && isOwner();
+      allow update: if stamped() && request.auth != null
+        && changes(['used', 'lastOrder', 'updatedAt'])
+        && getAfter(orderBefore()).data.coupon == code
+        && getAfter(orderBefore()).data.userId == request.auth.uid
+        && ((placing() && request.resource.data.used == resource.data.get('used', 0) + 1)
+          || (cancelling() && request.resource.data.used == resource.data.get('used', 0) - 1));
+      allow delete: if isOwner();
+    }
+
+    // ——— Orders ———
+
+    // The last order number given out. It moves by one, together with the order that takes it.
+    match /counters/orders {
+      allow get: if request.auth != null;
+      allow create, update: if stamped() && request.auth != null
+        && request.resource.data.keys().hasOnly(['last', 'updatedAt'])
+        && ((resource == null && request.resource.data.last == 1000 && isOwner())
+          || (request.resource.data.last == (resource == null ? 1000 : resource.data.last) + 1
+            && !exists(at('orders', string(request.resource.data.last)))
+            && getAfter(at('orders', string(request.resource.data.last))).data.userId
+              == request.auth.uid));
+    }
+
+    match /orders/{number} {
+      allow get: if request.auth != null && resource == null;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read: if isOwner();
+      allow create: if stamped() && request.auth != null
+        && isNewOrder(number, request.resource.data);
+      allow update: if stamped() && signedInAs(resource.data.userId)
+        && (cancelsOwn() || asksToReturn());
+      allow update: if stamped() && isOwner()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+          ['number', 'userId', 'placedAt', 'lines', 'quantities', 'total', 'sample']);
+      // Sample orders are invented, so they may come and go.
+      allow create: if stamped() && isOwner()
+        && request.resource.data.sample == true && request.resource.data.number <= 1000;
+      allow delete: if isOwner() && resource.data.sample == true;
+    }
+    function isNewOrder(number, order) {
+      return order.keys().hasOnly(['number', 'userId', 'placedAt', 'status', 'history', 'country',
+          'currency', 'rate', 'wholePrices', 'language', 'taxName', 'taxRate', 'taxIncluded',
+          'customer', 'address', 'payment', 'lines', 'quantities', 'coupon', 'tracking', 'return',
+          'subtotal', 'discount', 'shipping', 'tax', 'total', 'updatedAt'])
+        && string(order.number) == number
+        && getAfter(at('counters', 'orders')).data.last == order.number
+        && getAfter(at('counters', 'orders')).data.updatedAt == request.time
+        && order.userId == request.auth.uid
+        && !exists(at('blocks', request.auth.uid))
+        && order.status == 'placed' && order.history.size() == 1
+        && order['return'] == null && order.tracking == ''
+        && order.total is number && order.total >= 0
+        && order.rate is number && order.rate > 0
+        && order.lines.size() > 0 && order.lines.size() <= 200
+        && order.quantities.size() == order.lines.size();
+    }
+    function cancelsOwn() {
+      return changes(['status', 'history', 'updatedAt'])
+        && resource.data.status == 'placed' && request.resource.data.status == 'cancelled';
+    }
+    function asksToReturn() {
+      return changes(['return', 'updatedAt'])
+        && resource.data.status == 'delivered' && resource.data['return'] == null
+        && request.resource.data['return'].status == 'requested'
+        && request.resource.data['return'].refund >= 0
+        && request.resource.data['return'].refund <= resource.data.total
+        && request.resource.data['return'].reason.size() <= 2000;
+    }
+
+    // Private notes. Shoppers never see that these exist.
+    match /customers/{uid} {
+      allow read, delete: if isOwner();
+      allow create, update: if stamped() && isOwner();
+    }
+    // Shoppers who may not order. They can see it for themselves, so the store can say so.
+    match /blocks/{uid} {
+      allow get: if signedInAs(uid);
+      allow read, delete: if isOwner();
+      allow create, update: if stamped() && isOwner();
+    }
+
+    // The log can only be added to.
+    match /activity/{id} {
+      allow read: if isOwner();
+      allow create: if stamped() && isOwner()
+        && request.resource.data.keys().hasOnly(['at', 'by', 'text', 'updatedAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 5000;
+    }
+
+    // Anything not listed above is refused.
+  }
+}

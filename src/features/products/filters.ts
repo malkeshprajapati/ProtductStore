@@ -1,9 +1,9 @@
 export const SORTS = {
-  featured: { label: 'Featured', params: null },
-  'price-asc': { label: 'Price: low to high', params: { sortBy: 'price', order: 'asc' } },
-  'price-desc': { label: 'Price: high to low', params: { sortBy: 'price', order: 'desc' } },
-  rating: { label: 'Top rated', params: { sortBy: 'rating', order: 'desc' } },
-  title: { label: 'Name: A to Z', params: { sortBy: 'title', order: 'asc' } },
+  featured: null,
+  'price-asc': { sortBy: 'price', order: 'asc' },
+  'price-desc': { sortBy: 'price', order: 'desc' },
+  rating: { sortBy: 'rating', order: 'desc' },
+  title: { sortBy: 'title', order: 'asc' },
 } as const
 
 export type Sort = keyof typeof SORTS

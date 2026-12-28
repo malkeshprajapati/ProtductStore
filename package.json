@@ -14,10 +14,13 @@
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "dev:local": "npx firebase-tools@16 emulators:exec --project demo-store \"node scripts/seed-local.mjs && vite --mode emulator\"",
+    "test:rules": "npx firebase-tools@16 emulators:exec --project demo-store --only auth,firestore \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.11",
+    "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -25,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -37,6 +41,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
     "tailwindcss": "^4.3.5",

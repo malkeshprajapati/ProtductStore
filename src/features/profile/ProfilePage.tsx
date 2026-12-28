@@ -1,160 +1,144 @@
-import { useQuery } from '@tanstack/react-query'
-import { Building2, Coins, CreditCard, IdCard, Mail, UserRound, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Button } from '@/components/ui/Button'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Avatar } from '@/components/ui/Avatar'
+import { Button, ButtonLink } from '@/components/ui/Button'
+import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { request } from '@/lib/api-client'
+import { problemKey } from '@/features/auth/problem'
+import { useRegion } from '@/features/region/useRegion'
+import type { Account } from '@/lib/account'
+import { saveAccount, sendConfirmation, sendPasswordReset } from '@/lib/firebase'
+import { profileQuery } from './api'
 
-interface User {
-  firstName: string
-  lastName: string
-  image: string
-  age: number
-  gender: string
-  bloodGroup: string
-  email: string
-  phone: string
-  role: string
-  university: string
-  ssn: string
-  address: { address: string; city: string; state: string; postalCode: string; country: string }
-  company: { department: string; title: string; name: string }
-  bank: { cardType: string; cardNumber: string; cardExpire: string }
-  crypto: { coin: string; wallet: string }
-}
+function Profile({ account }: { account: Account }) {
+  const { t } = useRegion()
+  const client = useQueryClient()
+  const save = useMutation({
+    mutationFn: saveAccount,
+    onSuccess: (_, saved) => client.setQueryData(profileQuery.queryKey, saved),
+  })
+  const confirm = useMutation({ mutationFn: sendConfirmation })
+  const reset = useMutation({ mutationFn: () => sendPasswordReset(account.email) })
+  const error = save.error ?? confirm.error ?? reset.error
 
-interface SectionProps {
-  icon: LucideIcon
-  title: string
-  rows: [label: string, value: ReactNode][]
-}
-
-function Section({ icon: Icon, title, rows }: SectionProps) {
   return (
-    <section className="rounded-2xl border border-line p-6">
-      <h2 className="mb-5 flex items-center gap-3 text-lg font-bold">
-        <span className="grid size-10 place-items-center rounded-full bg-brand-soft text-brand">
-          <Icon className="size-5" aria-hidden />
-        </span>
-        {title}
-      </h2>
-      <dl className="space-y-3 text-sm">
-        {rows.map(([label, value]) => (
-          <div key={label} className="flex justify-between gap-6">
-            <dt className="shrink-0 text-muted">{label}</dt>
-            <dd className="min-w-0 text-right break-words">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <>
+      <header className="mb-8 flex items-center gap-5 rounded-3xl bg-linear-120 from-ink to-brand p-6 text-white sm:p-10">
+        <Avatar name={account.name} className="size-20 text-3xl sm:size-24" />
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold break-words sm:text-4xl">
+            <bdi>{account.name}</bdi>
+          </h1>
+          <p className="mt-1 break-words text-white/80">
+            <bdi>{account.email}</bdi>
+          </p>
+          <ButtonLink to="/orders" variant="inverse" className="mt-4">
+            {t('orders')}
+          </ButtonLink>
+        </div>
+      </header>
+
+      {!account.verified && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-brand-soft p-5 text-sm">
+          <p className="font-bold" role="status">
+            {t(confirm.isSuccess ? 'confirmationSent' : 'notConfirmed')}
+          </p>
+          {!confirm.isSuccess && (
+            <Button
+              variant="secondary"
+              disabled={confirm.isPending}
+              onClick={() => confirm.mutate()}
+            >
+              {t('sendConfirmation')}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+        <section className="rounded-2xl border border-line p-6">
+          <h2 className="mb-5 text-lg font-bold">{t('contactDetails')}</h2>
+          <form
+            className="space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const data = new FormData(event.currentTarget)
+              const name = String(data.get('name')).trim()
+              const phone = String(data.get('phone')).trim()
+              if (name) save.mutate({ ...account, name, phone })
+            }}
+          >
+            <Field
+              label={t('fullName')}
+              name="name"
+              autoComplete="name"
+              required
+              maxLength={100}
+              defaultValue={account.name}
+            />
+            <Field
+              label={t('phone')}
+              name="phone"
+              type="tel"
+              autoComplete="tel"
+              maxLength={40}
+              defaultValue={account.phone}
+            />
+            <div className="flex items-center gap-4">
+              <Button type="submit" disabled={save.isPending}>
+                {t('save')}
+              </Button>
+              {save.isSuccess && (
+                <p role="status" className="text-sm text-muted">
+                  {t('saved')}
+                </p>
+              )}
+            </div>
+          </form>
+        </section>
+        <section className="rounded-2xl border border-line p-6">
+          <h2 className="mb-2 text-lg font-bold">{t('password')}</h2>
+          <p role="status" className="mb-5 text-sm text-muted">
+            {reset.isSuccess ? t('resetSent', { email: account.email }) : t('changePasswordHelp')}
+          </p>
+          {!reset.isSuccess && (
+            <Button variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
+              {t('sendLink')}
+            </Button>
+          )}
+        </section>
+      </div>
+      {error && (
+        <p role="alert" className="mt-6 text-sm font-bold">
+          {t(problemKey(error))}
+        </p>
+      )}
+    </>
   )
 }
 
 export function ProfilePage() {
-  const { data: user, isPending, isError, refetch } = useQuery({
-    queryKey: ['profile'],
-    queryFn: ({ signal }) => request<User>('user/me', { signal }),
-  })
-
-  if (isPending) {
-    return (
-      <div role="status" aria-label="Loading profile" className="space-y-6">
-        <Skeleton className="h-44 rounded-3xl" />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-44" />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  if (isError) {
-    return (
-      <Notice
-        title="Your profile did not load"
-        action={<Button onClick={() => void refetch()}>Try again</Button>}
-      >
-        Check your connection and try again.
-      </Notice>
-    )
-  }
-
-  const name = `${user.firstName} ${user.lastName}`
-  const { address } = user
+  const { t } = useRegion()
+  const { data: account, isError, refetch } = useQuery(profileQuery)
 
   return (
     <>
-      <title>My profile · Store</title>
-      <header className="mb-8 flex items-center gap-5 rounded-3xl bg-linear-120 from-ink to-brand p-6 text-white sm:p-10">
-        <img src={user.image} alt="" className="size-20 shrink-0 rounded-full bg-white sm:size-24" />
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold sm:text-4xl">{name}</h1>
-          <p className="mt-1 text-white/80">
-            {user.company.title}, {user.company.name}
-          </p>
+      <title>{`${t('profile')} · Store`}</title>
+      {account ? (
+        <Profile account={account} />
+      ) : isError ? (
+        <Notice
+          title={t('profileFailed')}
+          action={<Button onClick={() => void refetch()}>{t('tryAgain')}</Button>}
+        >
+          {t('checkConnection')}
+        </Notice>
+      ) : (
+        <div role="status" aria-label={t('loadingProfile')} className="space-y-6">
+          <Skeleton className="h-44 rounded-3xl" />
+          <Skeleton className="h-72" />
         </div>
-      </header>
-
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        <Section
-          icon={UserRound}
-          title="Personal"
-          rows={[
-            ['Age', user.age],
-            ['Gender', <span className="capitalize">{user.gender}</span>],
-            ['Blood group', user.bloodGroup],
-          ]}
-        />
-        <Section
-          icon={Mail}
-          title="Contact"
-          rows={[
-            ['Email', user.email],
-            ['Phone', user.phone],
-            [
-              'Address',
-              `${address.address}, ${address.city}, ${address.state} ${address.postalCode}, ${address.country}`,
-            ],
-          ]}
-        />
-        <Section
-          icon={Building2}
-          title="Company"
-          rows={[
-            ['Name', user.company.name],
-            ['Department', user.company.department],
-            ['Title', user.company.title],
-          ]}
-        />
-        <Section
-          icon={CreditCard}
-          title="Bank"
-          rows={[
-            ['Card type', user.bank.cardType],
-            ['Card number', `•••• ${user.bank.cardNumber.slice(-4)}`],
-            ['Expires', user.bank.cardExpire],
-          ]}
-        />
-        <Section
-          icon={Coins}
-          title="Crypto"
-          rows={[
-            ['Coin', user.crypto.coin],
-            ['Wallet', <span className="break-all">{user.crypto.wallet}</span>],
-          ]}
-        />
-        <Section
-          icon={IdCard}
-          title="Other"
-          rows={[
-            ['Role', <span className="capitalize">{user.role}</span>],
-            ['University', user.university],
-            ['SSN', `••• ${user.ssn.slice(-3)}`],
-          ]}
-        />
-      </div>
+      )}
     </>
   )
 }

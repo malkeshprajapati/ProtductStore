@@ -3,8 +3,8 @@ import { useSearchParams, type NavigateOptions } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { catalogQuery, categoriesQuery } from './api'
-import { categoryLabel } from './categories'
+import { useRegion } from '@/features/region/useRegion'
+import { catalogQuery, categoriesQuery, useCategoryName } from './api'
 import { InfiniteScrollTrigger } from './components/InfiniteScrollTrigger'
 import { ProductCard } from './components/ProductCard'
 import { Showcase } from './components/Showcase'
@@ -20,8 +20,10 @@ export function CatalogPage() {
   const update = (change: Partial<CatalogFilters>, options?: NavigateOptions) =>
     setParams(writeFilters({ ...filters, ...change }), options)
 
-  const { data: categories = [] } = useQuery(categoriesQuery)
-  const catalog = useInfiniteQuery(catalogQuery(filters))
+  const { key: region, t } = useRegion()
+  const { data: categories = [] } = useQuery(categoriesQuery(region))
+  const categoryName = useCategoryName()
+  const catalog = useInfiniteQuery(catalogQuery(filters, region))
   const products = catalog.data?.pages.flatMap((page) => page.products) ?? []
   const total = catalog.data?.pages[0]?.total
 
@@ -29,10 +31,10 @@ export function CatalogPage() {
   // The showcase has its own main heading.
   const Heading = home ? 'h2' : 'h1'
   const heading = filters.q
-    ? `Results for “${filters.q}”`
+    ? t('resultsFor', { q: filters.q })
     : filters.category
-      ? categoryLabel(filters.category)
-      : 'All products'
+      ? categoryName(filters.category)
+      : t('allProducts')
 
   return (
     <>
@@ -46,25 +48,25 @@ export function CatalogPage() {
         <div className="min-w-0">
           <Heading className="text-2xl font-bold break-words sm:text-3xl">{heading}</Heading>
           <p aria-live="polite" className="mt-1 min-h-5 text-sm text-muted">
-            {total !== undefined && `${total} ${total === 1 ? 'product' : 'products'}`}
+            {total !== undefined && t('productCount', { n: total })}
           </p>
         </div>
         <div className="flex w-full gap-3 sm:w-auto">
           <select
-            aria-label="Category"
+            aria-label={t('category')}
             value={filters.category}
             onChange={(event) => update({ q: '', category: event.target.value })}
             className={select}
           >
-            <option value="">All categories</option>
-            {categories.map(({ slug }) => (
+            <option value="">{t('allCategories')}</option>
+            {categories.map(({ slug, name }) => (
               <option key={slug} value={slug}>
-                {categoryLabel(slug)}
+                {name}
               </option>
             ))}
           </select>
           <select
-            aria-label="Sort by"
+            aria-label={t('sortBy')}
             value={filters.sort}
             // Stay at the list: on the home page it sits below the showcase.
             onChange={(event) =>
@@ -72,9 +74,9 @@ export function CatalogPage() {
             }
             className={select}
           >
-            {Object.entries(SORTS).map(([value, { label }]) => (
+            {(Object.keys(SORTS) as Sort[]).map((value) => (
               <option key={value} value={value}>
-                {label}
+                {t(`sort.${value}`)}
               </option>
             ))}
           </select>
@@ -82,7 +84,7 @@ export function CatalogPage() {
       </div>
 
       {catalog.isPending ? (
-        <div role="status" aria-label="Loading products" className={grid}>
+        <div role="status" aria-label={t('loadingProducts')} className={grid}>
           {Array.from({ length: 8 }, (_, index) => (
             <div key={index} className="overflow-hidden rounded-2xl border border-line">
               <Skeleton className="aspect-square rounded-none" />
@@ -96,19 +98,19 @@ export function CatalogPage() {
         </div>
       ) : catalog.isLoadingError ? (
         <Notice
-          title="Products did not load"
-          action={<Button onClick={() => void catalog.refetch()}>Try again</Button>}
+          title={t('productsFailed')}
+          action={<Button onClick={() => void catalog.refetch()}>{t('tryAgain')}</Button>}
         >
-          Check your connection and try again.
+          {t('checkConnection')}
         </Notice>
       ) : products.length === 0 ? (
         <Notice
-          title="No products found"
+          title={t('noProducts')}
           action={
-            <Button onClick={() => update({ q: '', category: '' })}>Show all products</Button>
+            <Button onClick={() => update({ q: '', category: '' })}>{t('showAll')}</Button>
           }
         >
-          Try a different search or category.
+          {t('noProductsHelp')}
         </Notice>
       ) : (
         <>

@@ -7,9 +7,7 @@ import { routes } from '@/app/routes'
 import type { Session } from '@/lib/session'
 
 export const session: Session = {
-  accessToken: 'access-1',
-  refreshToken: 'refresh-1',
-  user: { firstName: 'Emily', lastName: 'Johnson', image: '/emily.png' },
+  user: { id: '1', email: 'emily@example.com', name: 'Emily Johnson' },
 }
 
 export const json = (body: unknown, status = 200) =>

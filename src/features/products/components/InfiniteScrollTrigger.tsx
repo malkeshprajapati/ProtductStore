@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { Button } from '@/components/ui/Button'
+import { useRegion } from '@/features/region/useRegion'
 
 interface Props {
   loading: boolean
@@ -9,6 +10,7 @@ interface Props {
 
 /** Loads the next page as it nears the viewport; the button covers keyboard use and retries. */
 export function InfiniteScrollTrigger({ loading, failed, onLoadMore }: Props) {
+  const { t } = useRegion()
   const ref = useRef<HTMLDivElement>(null)
   const loadMore = useEffectEvent(onLoadMore)
   const idle = !loading && !failed
@@ -27,9 +29,9 @@ export function InfiniteScrollTrigger({ loading, failed, onLoadMore }: Props) {
 
   return (
     <div ref={ref} className="mt-10 flex flex-col items-center gap-3">
-      {failed && <p role="alert">More products did not load.</p>}
+      {failed && <p role="alert">{t('moreFailed')}</p>}
       <Button variant="secondary" disabled={loading} onClick={onLoadMore}>
-        {loading ? 'Loading…' : failed ? 'Try again' : 'Load more'}
+        {t(loading ? 'loading' : failed ? 'tryAgain' : 'loadMore')}
       </Button>
     </div>
   )
