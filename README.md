@@ -53,6 +53,23 @@ where the site is built, then deploy again, because they are read during the bui
 Without `VITE_SITE` a website has both, with the panel at `/admin`. This only arranges the pages;
 `firestore.rules` is what keeps everyone but the owner out.
 
+## Demo login
+
+A **Try the demo** button on both login pages opens the owner's account without a password. Whoever
+uses it **is the owner**: their changes are live for everyone, they see real orders, and someone
+technical could change the account's password. Turn it on only for a store that is itself a demo.
+
+`netlify/functions/demo-login.ts` does the logging in, with these environment variables:
+
+| Variable           | Value                                                                   |
+| ------------------ | ----------------------------------------------------------------------- |
+| `VITE_DEMO_LOGIN`  | `true` shows the button                                                 |
+| `DEMO_USER_ID`     | The account's id, as in `staff/{account id}`                            |
+| `DEMO_SIGNING_KEY` | **Secret.** The JSON key file of a service account without any roles    |
+
+Never give `DEMO_SIGNING_KEY` a name starting with `VITE_`, which would publish it. Remove it to turn
+the login off. It does not run with `npm run dev`; `npm run dev:local` has test accounts instead.
+
 ## Data
 
 Everything is in Firestore; `features/store/documents.ts` lists the collections. Pages do not deal

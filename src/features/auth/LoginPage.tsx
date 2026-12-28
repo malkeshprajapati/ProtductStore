@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import type { MessageKey } from '@/features/region/messages'
 import { useRegion } from '@/features/region/useRegion'
-import { IS_LOCAL_FIREBASE } from '@/lib/env'
-import { logIn } from '@/lib/firebase'
+import { HAS_DEMO, IS_LOCAL_FIREBASE } from '@/lib/env'
+import { logIn, logInToDemo } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
 import { AuthLayout } from './AuthLayout'
 import { FormError } from './FormError'
@@ -22,9 +22,10 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
   const email = test ? `${String(test)}@example.com` : String(form.get('email')).trim()
   const password = test ? 'testing123' : String(form.get('password'))
 
-  if (!email || !password) return { email, error: 'login.empty' }
+  const demo = form.has('demo')
+  if (!demo && (!email || !password)) return { email, error: 'login.empty' }
   try {
-    await logIn(email, password, 'store')
+    await (demo ? logInToDemo('store') : logIn(email, password, 'store'))
     return { email }
   } catch (error) {
     return { email, error: problemKey(error) }
@@ -62,6 +63,18 @@ export function LoginPage() {
         <Button type="submit" disabled={pending} className="w-full">
           {t(pending ? 'loggingIn' : 'logIn')}
         </Button>
+        {HAS_DEMO && (
+          <Button
+            type="submit"
+            name="demo"
+            value="yes"
+            variant="secondary"
+            disabled={pending}
+            className="w-full"
+          >
+            {t('tryDemo')}
+          </Button>
+        )}
         {IS_LOCAL_FIREBASE && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             Test accounts:

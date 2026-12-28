@@ -12,7 +12,7 @@ export default defineConfig({
   // Same output folder as before, so existing hosting settings keep working.
   build: { outDir: 'build' },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'netlify/*.test.ts'],
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     env: { VITE_API_BASE_URL: 'https://api.test' },

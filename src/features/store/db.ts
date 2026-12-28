@@ -284,7 +284,7 @@ export function subscribeToStore(listener: () => void) {
     listener()
   }
   const check = () => {
-    if (document.visibilityState !== 'visible' || Date.now() - checkedAt < 60_000) return
+    if (document.visibilityState !== 'visible' || Date.now() - checkedAt < 5_000) return
     checkPublic().then(
       (changed) => changed && listener(),
       () => {},

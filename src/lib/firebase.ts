@@ -8,6 +8,7 @@ import {
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -85,10 +86,10 @@ function currentUser() {
   return auth.currentUser
 }
 
-export async function logIn(email: string, password: string, area: Area) {
+async function enter(signingIn: () => Promise<unknown>, area: Area) {
   settling = true
   try {
-    await explain(signInWithEmailAndPassword(auth, email, password))
+    await explain(signingIn())
     if (area === 'admin' && !(await isOwner())) throw new AccountError('notOwner')
   } catch (error) {
     await signOut(auth)
@@ -98,6 +99,18 @@ export async function logIn(email: string, password: string, area: Area) {
     show(auth.currentUser)
   }
 }
+
+export const logIn = (email: string, password: string, area: Area) =>
+  enter(() => signInWithEmailAndPassword(auth, email, password), area)
+
+/** Logs in to the demo account. The server vouches for the visitor, so no password is sent here. */
+export const logInToDemo = (area: Area) =>
+  enter(async () => {
+    const response = await fetch('/.netlify/functions/demo-login', { method: 'POST' })
+    if (!response.ok) throw new Error(`Demo login: ${response.status}`)
+    const { token } = (await response.json()) as { token: string }
+    await signInWithCustomToken(auth, token)
+  }, area)
 
 export const logOut = () => signOut(auth)
 

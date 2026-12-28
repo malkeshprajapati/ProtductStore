@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { FormError } from '@/features/auth/FormError'
 import { AccountError, type AccountProblem } from '@/lib/account'
-import { IS_LOCAL_FIREBASE, STORE_URL } from '@/lib/env'
-import { logIn } from '@/lib/firebase'
+import { HAS_DEMO, IS_LOCAL_FIREBASE, STORE_URL } from '@/lib/env'
+import { logIn, logInToDemo } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
 
 const PROBLEMS: Partial<Record<AccountProblem, string>> = {
@@ -26,9 +26,10 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
   const email = test ? 'owner@example.com' : String(form.get('email')).trim()
   const password = test ? 'testing123' : String(form.get('password'))
 
-  if (!email || !password) return { email, error: 'Enter your email and password.' }
+  const demo = form.has('demo')
+  if (!demo && (!email || !password)) return { email, error: 'Enter your email and password.' }
   try {
-    await logIn(email, password, 'admin')
+    await (demo ? logInToDemo('admin') : logIn(email, password, 'admin'))
     return { email }
   } catch (error) {
     const problem = error instanceof AccountError ? error.problem : 'offline'
@@ -75,6 +76,18 @@ export function AdminLoginPage() {
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? 'Logging in…' : 'Log in'}
           </Button>
+          {HAS_DEMO && (
+            <Button
+              type="submit"
+              name="demo"
+              value="yes"
+              variant="secondary"
+              disabled={pending}
+              className="w-full"
+            >
+              Try the demo
+            </Button>
+          )}
           {IS_LOCAL_FIREBASE && (
             <Button
               type="submit"

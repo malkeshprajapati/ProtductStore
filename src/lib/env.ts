@@ -38,3 +38,6 @@ export const STORE_URL = store
   : SITE === 'admin'
     ? undefined
     : '/'
+
+/** Offers everyone a way in without a password. See netlify/functions/demo-login.ts. */
+export const HAS_DEMO = (import.meta.env.VITE_DEMO_LOGIN as string | undefined)?.trim() === 'true'
