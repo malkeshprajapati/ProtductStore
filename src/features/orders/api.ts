@@ -63,15 +63,12 @@ const couponQuery = (code: string) =>
     enabled: code !== '',
   })
 
-export type LineProblem = 'gone' | 'soldOut' | 'tooMany' | 'tooFew'
-
-export const minimumOf = (product: Product) => Math.max(1, product.minimumOrderQuantity)
+export type LineProblem = 'gone' | 'soldOut' | 'tooMany'
 
 function lineProblem(product: Product | undefined, quantity: number): LineProblem | null {
   if (!product) return 'gone'
-  if (product.stock < minimumOf(product)) return 'soldOut'
-  if (quantity > product.stock) return 'tooMany'
-  return quantity < minimumOf(product) ? 'tooFew' : null
+  if (product.stock < 1) return 'soldOut'
+  return quantity > product.stock ? 'tooMany' : null
 }
 
 /** The cart with current products, prices and problems. */

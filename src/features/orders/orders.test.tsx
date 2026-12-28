@@ -163,13 +163,18 @@ describe('placing an order', () => {
 
   it.each([
     ['more than is in stock', { lines: [{ id: 1, quantity: 6 }] }],
-    ['less than the minimum', { lines: [{ id: 2, quantity: 1 }] }],
+    ['less than one', { lines: [{ id: 1, quantity: 0 }] }],
     ['a product that is gone', { lines: [{ id: 9, quantity: 1 }] }],
     ['a price that has changed', { total: 44 }],
     ['a coupon that does not exist', { coupon: 'NOPE' }],
     ['a country that is not open', { region: { country: 'FR', language: 'en' as const } }],
   ])('refuses %s', (_, change) => {
     expect(() => placeOrder(base(), request(change))).toThrow(CartChangedError)
+  })
+
+  it('sells a single one, whatever minimum the demo catalogue gives', () => {
+    const store = placeOrder(base(), request({ lines: [{ id: 2, quantity: 1 }], total: 25 }))
+    expect(store.orders[0]!.lines[0]).toMatchObject({ productId: 2, quantity: 1 })
   })
 
   it('never sells the same item twice', async () => {

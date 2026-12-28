@@ -135,7 +135,6 @@ function Specifications({ product }: { product: Product }) {
     [t('sku'), product.sku],
     [t('weight'), t('grams', { n: product.weight })],
     [t('dimensions'), [width, height, depth].map((side) => number(side)).join(' × ')],
-    [t('minimumOrder'), number(product.minimumOrderQuantity)],
   ].filter(([, value]) => value !== undefined)
 
   return (

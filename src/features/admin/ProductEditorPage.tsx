@@ -44,7 +44,10 @@ const BLANK: Omit<StoreProduct, 'id'> = {
   meta: { qrCode: '' },
 }
 
-type Fields = Omit<StoreProduct, 'id' | 'rating' | 'reviews' | 'meta' | 'images' | 'thumbnail'>
+type Fields = Omit<
+  StoreProduct,
+  'id' | 'rating' | 'reviews' | 'meta' | 'images' | 'thumbnail' | 'minimumOrderQuantity'
+>
 
 function readFields(form: HTMLFormElement, { countries }: Regions): Fields {
   const data = new FormData(form)
@@ -62,7 +65,6 @@ function readFields(form: HTMLFormElement, { countries }: Regions): Fields {
     stock,
     availabilityStatus: availability(stock),
     sku: text('sku'),
-    minimumOrderQuantity: number('minimumOrderQuantity'),
     weight: number('weight'),
     dimensions: { width: number('width'), height: number('height'), depth: number('depth') },
     shippingInformation: text('shippingInformation'),
@@ -415,15 +417,6 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
               step={1}
               required
               defaultValue={initial.stock}
-            />
-            <Field
-              label="Minimum order"
-              name="minimumOrderQuantity"
-              type="number"
-              min={1}
-              step={1}
-              required
-              defaultValue={initial.minimumOrderQuantity}
             />
           </Panel>
         </div>

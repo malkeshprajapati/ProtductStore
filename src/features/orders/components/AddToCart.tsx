@@ -4,32 +4,28 @@ import { Link } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import type { Product } from '@/features/products/api'
 import { useRegion } from '@/features/region/useRegion'
-import { minimumOf } from '../api'
 import { setQuantity, useCart } from '../cart'
 import { QuantityInput } from './QuantityInput'
 
 export function AddToCart({ product }: { product: Product }) {
   const { t } = useRegion()
   const inCart = useCart().lines.find(({ id }) => id === product.id)?.quantity ?? 0
-  const minimum = minimumOf(product)
-  const [chosen, setChosen] = useState(minimum)
+  const [chosen, setChosen] = useState(1)
   const [added, setAdded] = useState(false)
 
-  if (product.stock < minimum) return null
+  if (product.stock < 1) return null
 
-  // The minimum applies to the order, so more can be added one at a time.
-  const min = inCart >= minimum ? 1 : minimum
   const left = product.stock - inCart
-  const quantity = Math.max(min, Math.min(chosen, left))
+  const quantity = Math.max(1, Math.min(chosen, left))
 
   return (
     <div className="mt-6">
-      {left >= min ? (
+      {left >= 1 ? (
         <div className="flex flex-wrap gap-3">
           <QuantityInput
             label={t('quantity')}
             value={quantity}
-            min={min}
+            min={1}
             max={left}
             onChange={setChosen}
           />

@@ -47,6 +47,7 @@ export interface Product extends ProductSummary {
   shippingInformation: string
   availabilityStatus: string
   returnPolicy: string
+  /** Comes with the demo catalogue, where it is random. The store does not apply it. */
   minimumOrderQuantity: number
   reviews: Review[]
   images: string[]

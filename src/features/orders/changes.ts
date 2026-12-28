@@ -52,7 +52,7 @@ export function placeOrder(store: StoreData, request: OrderRequest, now = new Da
       !product ||
       product.unavailableIn?.includes(country.code) ||
       !Number.isInteger(quantity) ||
-      quantity < Math.max(1, product.minimumOrderQuantity) ||
+      quantity < 1 ||
       quantity > product.stock
     ) {
       throw new CartChangedError()

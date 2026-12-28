@@ -6,7 +6,7 @@ import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
-import { minimumOf, usePricedCart } from './api'
+import { usePricedCart } from './api'
 import { setCoupon, setQuantity } from './cart'
 import { CartSummary } from './components/CartSummary'
 import { QuantityInput } from './components/QuantityInput'
@@ -86,7 +86,7 @@ export function CartPage() {
                             <QuantityInput
                               label={t('quantityOf', { title })}
                               value={quantity}
-                              min={minimumOf(product)}
+                              min={1}
                               max={product.stock}
                               onChange={(next) => setQuantity(id, next)}
                             />
@@ -97,13 +97,7 @@ export function CartPage() {
                     )}
                     {problem && (
                       <p role="alert" className="mt-3 text-sm font-bold text-brand">
-                        {t(`problem.${problem}`, {
-                          n: product
-                            ? problem === 'tooFew'
-                              ? minimumOf(product)
-                              : product.stock
-                            : 0,
-                        })}
+                        {t(`problem.${problem}`, { n: product?.stock ?? 0 })}
                       </p>
                     )}
                   </div>
