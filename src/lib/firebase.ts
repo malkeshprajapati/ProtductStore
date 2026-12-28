@@ -22,13 +22,11 @@ import {
   setDoc,
 } from 'firebase/firestore/lite'
 import { AccountError, type Account, type AccountProblem, type Area } from './account'
-import { FIREBASE_CONFIG, IS_LOCAL_FIREBASE } from './env'
+import { AREA, FIREBASE_CONFIG, IS_LOCAL_FIREBASE } from './env'
 import { setSession } from './session'
 
 /** Everything the app asks of Firebase. Who may do it is decided in firestore.rules. */
-// Sessions are kept by this name, so the owner and a shopper can be signed in side by side. Links
-// between the store and the admin panel load the page afresh, to change from one to the other.
-const AREA: Area = /^\/admin(\/|$)/.test(window.location.pathname) ? 'admin' : 'store'
+// Sessions are kept by this name, so the owner and a shopper can be signed in side by side.
 const app = initializeApp(FIREBASE_CONFIG, AREA)
 const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],

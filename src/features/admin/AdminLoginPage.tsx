@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { FormError } from '@/features/auth/FormError'
 import { AccountError, type AccountProblem } from '@/lib/account'
-import { IS_LOCAL_FIREBASE } from '@/lib/env'
+import { IS_LOCAL_FIREBASE, STORE_URL } from '@/lib/env'
 import { logIn } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
 
@@ -93,9 +93,11 @@ export function AdminLoginPage() {
           <a href="/reset-password" className="hover:underline">
             Forgot password?
           </a>
-          <a href="/" className="hover:underline">
-            Go to the store
-          </a>
+          {STORE_URL && (
+            <a href={STORE_URL} className="hover:underline">
+              Go to the store
+            </a>
+          )}
         </p>
       </div>
     </main>

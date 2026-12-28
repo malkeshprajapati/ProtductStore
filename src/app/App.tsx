@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { subscribeToStore } from '@/features/store/db'
+import { AREA } from '@/lib/env'
 import { getSession, subscribeToSession } from '@/lib/session'
 import { startPersonalSync } from './personal'
 import { createQueryClient } from './query-client'
@@ -24,11 +25,8 @@ export function App() {
     [queryClient],
   )
 
-  // The owner has no cart.
-  useEffect(
-    () => (window.location.pathname.startsWith('/admin') ? undefined : startPersonalSync()),
-    [],
-  )
+  // The admin panel has no cart.
+  useEffect(() => (AREA === 'admin' ? undefined : startPersonalSync()), [])
 
   // Show changes made in another tab or on another device.
   useEffect(

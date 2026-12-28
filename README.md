@@ -40,6 +40,19 @@ countries, translations, orders, returns, coupons, customers and reviews, and to
 **Data** exports a copy, imports a catalogue and goes back to the original one. The first save sets up
 an empty store from the demo catalogue.
 
+## Two websites
+
+One branch can be deployed twice, as a store and as an admin panel. Set these environment variables
+where the site is built, then deploy again, because they are read during the build:
+
+| Variable         | Store website | Admin website                                    |
+| ---------------- | ------------- | ------------------------------------------------ |
+| `VITE_SITE`      | `store`       | `admin`                                          |
+| `VITE_STORE_URL` |               | The store's address, for the **View store** link |
+
+Without `VITE_SITE` a website has both, with the panel at `/admin`. This only arranges the pages;
+`firestore.rules` is what keeps everyone but the owner out.
+
 ## Data
 
 Everything is in Firestore; `features/store/documents.ts` lists the collections. Pages do not deal

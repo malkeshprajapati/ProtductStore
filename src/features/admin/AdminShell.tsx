@@ -23,6 +23,7 @@ import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { STORE_URL } from '@/lib/env'
 import { logOut } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
 import { useSaveStatus } from './store'
@@ -129,14 +130,16 @@ export function AdminShell() {
           </p>
           <div className="flex shrink-0 items-center gap-5 font-bold">
             {/* A new tab, because the store has its own login. */}
-            <a
-              href="/"
-              target="_blank"
-              className="flex items-center gap-2 text-brand hover:underline"
-            >
-              View store
-              <ExternalLink className="size-4" aria-hidden />
-            </a>
+            {STORE_URL && (
+              <a
+                href={STORE_URL}
+                target="_blank"
+                className="flex items-center gap-2 text-brand hover:underline"
+              >
+                View store
+                <ExternalLink className="size-4" aria-hidden />
+              </a>
+            )}
             <span className="hidden max-w-40 truncate text-muted sm:inline">{name}</span>
             <button
               type="button"
