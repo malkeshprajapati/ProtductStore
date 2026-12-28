@@ -12,7 +12,8 @@ import { Dialog } from './components/Dialog'
 import { useSaveStore, useStore } from './store'
 
 const PAGE_SIZE = 20
-const control = 'h-11 rounded-lg border border-line bg-white px-3.5 text-sm hover:border-muted'
+const control =
+  'h-11 min-w-0 rounded-lg border border-line bg-white px-3.5 text-sm hover:border-muted max-sm:flex-1'
 
 export function ProductsPage() {
   const { products, categories } = useStore()
@@ -55,12 +56,15 @@ export function ProductsPage() {
       return next
     })
 
-  const change = (update: Partial<StoreProduct>) => {
+  const change = (key: string, update: Partial<StoreProduct>, onSuccess?: () => void) => {
     const ids = new Set(chosen)
-    save.mutate((store) => ({
-      ...store,
-      products: store.products.map((it) => (ids.has(it.id) ? { ...it, ...update } : it)),
-    }))
+    save.mutate(
+      (store) => ({
+        ...store,
+        products: store.products.map((it) => (ids.has(it.id) ? { ...it, ...update } : it)),
+      }),
+      { key, onSuccess },
+    )
   }
 
   return (
@@ -79,7 +83,7 @@ export function ProductsPage() {
           placeholder="Search by name, brand or SKU"
           value={q}
           onChange={(event) => filter('q', event.target.value)}
-          className={`${control} min-w-56 flex-1`}
+          className={`${control} min-w-56 flex-1 max-sm:basis-full`}
         />
         <select
           aria-label="Category"
@@ -113,18 +117,27 @@ export function ProductsPage() {
           className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-soft p-3 text-sm"
         >
           <span className="px-2 font-bold">{chosen.length} selected</span>
-          <Button variant="secondary" onClick={() => change({ status: 'active' })}>
+          <Button
+            variant="secondary"
+            loading={save.isSaving('active')}
+            disabled={save.isPending}
+            onClick={() => change('active', { status: 'active' })}
+          >
             Make active
           </Button>
-          <Button variant="secondary" onClick={() => change({ status: 'draft' })}>
+          <Button
+            variant="secondary"
+            loading={save.isSaving('draft')}
+            disabled={save.isPending}
+            onClick={() => change('draft', { status: 'draft' })}
+          >
             Make draft
           </Button>
           <form
             className="flex gap-2"
             onSubmit={(event) => {
               event.preventDefault()
-              change({ discountPercentage: Number(discount) })
-              setDiscount('')
+              change('discount', { discountPercentage: Number(discount) }, () => setDiscount(''))
             }}
           >
             <input
@@ -139,18 +152,27 @@ export function ProductsPage() {
               onChange={(event) => setDiscount(event.target.value)}
               className={`${control} w-32`}
             />
-            <Button type="submit" variant="secondary">
+            <Button
+              type="submit"
+              variant="secondary"
+              loading={save.isSaving('discount')}
+              disabled={save.isPending}
+            >
               Set discount
             </Button>
           </form>
-          <Button variant="secondary" onClick={() => setConfirming(true)}>
+          <Button
+            variant="secondary"
+            disabled={save.isPending}
+            onClick={() => setConfirming(true)}
+          >
             Delete
           </Button>
         </div>
       )}
 
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-3xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-3xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               <th className="w-12 p-3.5">
@@ -205,19 +227,21 @@ export function ProductsPage() {
                     </div>
                   </div>
                 </td>
-                <td className="p-3.5">
+                <td data-label="Category" className="p-3.5">
                   {categories.find(({ slug }) => slug === product.category)?.name}
                 </td>
-                <td className="p-3.5">
-                  {formatPrice(salePrice(product.price, product.discountPercentage))}
-                  {product.discountPercentage > 0 && (
-                    <span className="block text-xs text-muted">
-                      {product.discountPercentage}% off {formatPrice(product.price)}
-                    </span>
-                  )}
+                <td data-label="Price" className="p-3.5">
+                  <div>
+                    {formatPrice(salePrice(product.price, product.discountPercentage))}
+                    {product.discountPercentage > 0 && (
+                      <span className="block text-xs text-muted">
+                        {product.discountPercentage}% off {formatPrice(product.price)}
+                      </span>
+                    )}
+                  </div>
                 </td>
-                <td className="p-3.5">{product.stock}</td>
-                <td className="p-3.5">
+                <td data-label="Stock" className="p-3.5">{product.stock}</td>
+                <td data-label="Status" className="p-3.5">
                   <Badge positive={product.status === 'active'}>
                     {product.status === 'active' ? 'Active' : 'Draft'}
                   </Badge>
@@ -238,6 +262,7 @@ export function ProductsPage() {
         <div className="flex gap-3">
           <Button
             variant="secondary"
+            className="max-sm:px-4"
             disabled={page === 1}
             onClick={() => filter('page', String(page - 1))}
           >
@@ -245,6 +270,7 @@ export function ProductsPage() {
           </Button>
           <Button
             variant="secondary"
+            className="max-sm:px-4"
             disabled={page === pages}
             onClick={() => filter('page', String(page + 1))}
           >
@@ -257,15 +283,21 @@ export function ProductsPage() {
         <Dialog
           title={`Delete ${chosen.length} ${chosen.length === 1 ? 'product' : 'products'}?`}
           confirmLabel="Delete"
+          pending={save.isSaving('delete')}
           onClose={() => setConfirming(false)}
           onConfirm={() => {
             const ids = new Set(chosen)
-            save.mutate((store) => ({
-              ...store,
-              products: store.products.filter(({ id }) => !ids.has(id)),
-            }))
-            setSelected(new Set())
-            setConfirming(false)
+            save.mutate(
+              (store) => ({
+                ...store,
+                products: store.products.filter(({ id }) => !ids.has(id)),
+              }),
+              {
+                key: 'delete',
+                onSuccess: () => setSelected(new Set()),
+                onSettled: () => setConfirming(false),
+              },
+            )
           }}
         >
           This cannot be undone. To hide products and keep them, make them drafts instead.

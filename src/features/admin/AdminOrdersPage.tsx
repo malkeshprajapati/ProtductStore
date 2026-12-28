@@ -7,7 +7,8 @@ import { formatTime, needsReturnAction, orderMoney, STATUS_LABELS } from './orde
 import { useStore } from './store'
 
 const PAGE_SIZE = 20
-const control = 'h-11 rounded-lg border border-line bg-white px-3.5 text-sm hover:border-muted'
+const control =
+  'h-11 min-w-0 rounded-lg border border-line bg-white px-3.5 text-sm hover:border-muted max-sm:flex-1'
 
 const matchesSearch = ({ number, customer, lines }: Order, q: string) =>
   [number, customer.name, customer.email, ...lines.map(({ title, sku }) => `${title} ${sku}`)]
@@ -50,7 +51,7 @@ export function AdminOrdersPage() {
           placeholder="Search by number, customer or product"
           value={q}
           onChange={(event) => filter('q', event.target.value)}
-          className={`${control} min-w-56 flex-1`}
+          className={`${control} min-w-56 flex-1 max-sm:basis-full`}
         />
         <select
           aria-label="Status"
@@ -68,7 +69,7 @@ export function AdminOrdersPage() {
         </select>
       </div>
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-3xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-3xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               {['Order', 'Customer', 'Country', 'Items', 'Total', 'Status'].map((heading) => (
@@ -90,13 +91,13 @@ export function AdminOrdersPage() {
                   </Link>
                   <span className="block text-xs text-muted">{formatTime(order.placedAt)}</span>
                 </td>
-                <td className="p-3.5">{order.customer.name}</td>
-                <td className="p-3.5">{countryName(order.country)}</td>
-                <td className="p-3.5">
+                <td data-label="Customer" className="p-3.5">{order.customer.name}</td>
+                <td data-label="Country" className="p-3.5">{countryName(order.country)}</td>
+                <td data-label="Items" className="p-3.5">
                   {order.lines.reduce((sum, { quantity }) => sum + quantity, 0)}
                 </td>
-                <td className="p-3.5">{orderMoney(order, order.total)}</td>
-                <td className="p-3.5">
+                <td data-label="Total" className="p-3.5">{orderMoney(order, order.total)}</td>
+                <td data-label="Status" className="p-3.5">
                   <div className="flex flex-wrap gap-1.5">
                     <Badge positive={order.status === 'delivered'}>
                       {STATUS_LABELS[order.status]}
@@ -124,6 +125,7 @@ export function AdminOrdersPage() {
         <div className="flex gap-3">
           <Button
             variant="secondary"
+            className="max-sm:px-4"
             disabled={page === 1}
             onClick={() => filter('page', String(page - 1))}
           >
@@ -131,6 +133,7 @@ export function AdminOrdersPage() {
           </Button>
           <Button
             variant="secondary"
+            className="max-sm:px-4"
             disabled={page === pages}
             onClick={() => filter('page', String(page + 1))}
           >

@@ -1,6 +1,8 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { createBrowserRouter, RouterProvider } from 'react-router'
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query'
+import { Suspense, use, useEffect, useRef, useState } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { LoadingScreen } from '@/components/layout/LoadingScreen'
 import { subscribeToStore } from '@/features/store/db'
 import { AREA } from '@/lib/env'
 import { getSession, subscribeToSession } from '@/lib/session'
@@ -10,8 +12,8 @@ import { routes } from './routes'
 
 const router = createBrowserRouter(routes)
 
-export function App() {
-  const [queryClient] = useState(createQueryClient)
+function Main() {
+  const queryClient = useQueryClient()
   const user = useRef(getSession()?.user.id)
 
   // Never let one user's cached data outlive their session.
@@ -38,9 +40,23 @@ export function App() {
     [queryClient],
   )
 
+  return <RouterProvider router={router} />
+}
+
+function Ready({ session }: { session: Promise<void> }) {
+  use(session)
+  return <Main />
+}
+
+/** Shows an outline of the page until `session`, which finds out who is signed in, is done. */
+export function App({ session }: { session: Promise<void> }) {
+  const [queryClient] = useState(createQueryClient)
+  const { pathname, search } = window.location
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <Suspense fallback={<LoadingScreen pathname={pathname} search={search} />}>
+        <Ready session={session} />
+      </Suspense>
     </QueryClientProvider>
   )
 }

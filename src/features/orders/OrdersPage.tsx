@@ -4,7 +4,9 @@ import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { formatMoney } from '@/features/region/model'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { OrdersFallback } from './components/OrdersFallback'
+import { OrderListSkeleton } from './components/OrderSkeletons'
 import { useMyOrders } from './useMyOrders'
 
 export function OrdersPage() {
@@ -13,10 +15,12 @@ export function OrdersPage() {
 
   return (
     <>
-      <title>{`${t('orders')} · Store`}</title>
+      <PageTitle>{t('orders')}</PageTitle>
       <h1 className="mb-6 text-3xl font-bold">{t('orders')}</h1>
       {!orders ? (
-        <OrdersFallback failed={failed} retry={retry} />
+        <OrdersFallback failed={failed} retry={retry}>
+          <OrderListSkeleton />
+        </OrdersFallback>
       ) : orders.length === 0 ? (
         <Notice title={t('ordersEmpty')} action={<ButtonLink to="/">{t('browse')}</ButtonLink>}>
           {t('ordersEmptyHelp')}

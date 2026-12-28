@@ -19,6 +19,7 @@ export type AccountProblem =
   | 'invalid'
   | 'busy'
   | 'offline'
+  | 'failed'
 
 /** A failed account request, with a reason the screen can explain. */
 export class AccountError extends Error {

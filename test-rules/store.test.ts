@@ -24,6 +24,7 @@ import type { Coupon } from '@/features/orders/model'
 import { withoutSamples, withSamples } from '@/features/orders/samples'
 import type { Product } from '@/features/products/api'
 import { addReview, moderateReview } from '@/features/products/reviews'
+import { DEFAULT_SITE } from '@/features/site/model'
 import { withActivity } from '@/features/store/activity'
 import { readCatalogue, readStore, updateStore } from '@/features/store/db'
 import { toDocuments } from '@/features/store/documents'
@@ -199,6 +200,16 @@ it('lets only the owner change the catalogue, who may shop too', async () => {
   expect((await change(reprice)).products[1]!.price).toBe(20)
   const { orders } = await change(order('owner', [{ id: 2, quantity: 2 }]))
   expect(orders.some(({ userId }) => userId === 'owner')).toBe(true)
+})
+
+it('lets only the owner change the branding and pages, and everyone see them', async () => {
+  const rename = (store: StoreData) => ({ ...store, site: { ...DEFAULT_SITE, name: 'Lotus' } })
+  await signIn('ann')
+  await expect(change(rename)).rejects.toMatchObject({ code: 'permission-denied' })
+  await signIn('owner')
+  await change(rename)
+  await logOut()
+  expect((await readCatalogue())!.site!.name).toBe('Lotus')
 })
 
 it('lets only the owner into the admin panel, and everyone into the store', async () => {

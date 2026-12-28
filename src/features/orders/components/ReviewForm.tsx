@@ -1,5 +1,7 @@
 import { useId } from 'react'
 import { Button } from '@/components/ui/Button'
+import { failField } from '@/components/ui/failField'
+import { useFieldError } from '@/components/ui/useFieldError'
 import { useRegion } from '@/features/region/useRegion'
 
 interface Props {
@@ -11,6 +13,7 @@ interface Props {
 
 export function ReviewForm({ title, pending, onSubmit, onCancel }: Props) {
   const { t } = useRegion()
+  const { props: checks, message } = useFieldError()
   const id = useId()
 
   return (
@@ -19,9 +22,11 @@ export function ReviewForm({ title, pending, onSubmit, onCancel }: Props) {
       className="w-full space-y-4 rounded-2xl bg-surface p-5"
       onSubmit={(event) => {
         event.preventDefault()
-        const data = new FormData(event.currentTarget)
+        const form = event.currentTarget
+        const data = new FormData(form)
         const comment = String(data.get('comment')).trim()
         if (comment) onSubmit(Number(data.get('rating')), comment)
+        else failField(form, 'comment', t('invalid.missing'))
       }}
     >
       <div>
@@ -51,14 +56,16 @@ export function ReviewForm({ title, pending, onSubmit, onCancel }: Props) {
           required
           maxLength={1000}
           rows={3}
-          className="w-full rounded-lg border border-line bg-white px-3.5 py-3 text-base hover:border-muted"
+          className="w-full rounded-lg border border-line bg-white px-3.5 py-3 text-base hover:border-muted aria-invalid:border-2 aria-invalid:border-ink"
+          {...checks}
         />
+        {message}
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" loading={pending}>
           {t('submitReview')}
         </Button>
-        <Button variant="secondary" onClick={onCancel}>
+        <Button variant="secondary" disabled={pending} onClick={onCancel}>
           {t('cancel')}
         </Button>
       </div>

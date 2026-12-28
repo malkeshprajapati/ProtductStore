@@ -4,9 +4,10 @@ import { Link, useParams } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Rating } from '@/components/ui/Rating'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
 import { AddToCart } from '@/features/orders/components/AddToCart'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { WishlistButton } from '@/features/wishlist/WishlistButton'
 import { ApiError } from '@/lib/api-client'
 import { NOT_SOLD_HERE, productQuery, relatedQuery, useCategoryName, type Product } from './api'
@@ -14,6 +15,7 @@ import { categoryPath } from './categories'
 import { Gallery } from './components/Gallery'
 import { Price } from './components/Price'
 import { ProductRail } from './components/ProductRail'
+import { ProductSkeleton } from './components/ProductSkeleton'
 import { Reviews } from './components/Reviews'
 
 const STOCK = {
@@ -186,15 +188,9 @@ export function ProductPage() {
 
   if (isPending) {
     return (
-      <div role="status" aria-label={t('loadingProduct')} className="grid gap-10 lg:grid-cols-2">
-        <Skeleton className="aspect-square rounded-3xl" />
-        <div className="space-y-5">
-          <Skeleton className="h-10 w-3/4" />
-          <Skeleton className="h-8 w-1/3" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-40" />
-        </div>
-      </div>
+      <Loading label={t('loadingProduct')}>
+        <ProductSkeleton />
+      </Loading>
     )
   }
 
@@ -221,7 +217,7 @@ export function ProductPage() {
 
   return (
     <>
-      <title>{`${product.title} · Store`}</title>
+      <PageTitle>{product.title}</PageTitle>
       <nav aria-label={t('breadcrumb')} className="mb-6 text-sm text-muted">
         <ol className="flex items-center gap-2">
           <li className="shrink-0">

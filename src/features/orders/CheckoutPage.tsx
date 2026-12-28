@@ -4,15 +4,20 @@ import { Navigate, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
+import { failField } from '@/components/ui/failField'
+import { FormError } from '@/features/auth/FormError'
+import { problemKey } from '@/features/auth/problem'
 import { profileQuery } from '@/features/profile/api'
 import type { MessageKey } from '@/features/region/messages'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { useChangeStore } from '@/features/store/query'
 import type { Account } from '@/lib/account'
 import { usePricedCart } from './api'
 import { clearCart } from './cart'
 import { CartChangedError, CustomerBlockedError, placeOrder } from './changes'
+import { CheckoutSkeleton } from './components/OrderSkeletons'
 import { CartSummary } from './components/CartSummary'
 import { PAYMENTS, type Payment } from './model'
 
@@ -33,7 +38,8 @@ function CheckoutForm({ user }: { user: Account }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const data = new FormData(form)
     const text = (field: string) => String(data.get(field) ?? '').trim()
     const customer = { name: text('name'), email: text('email'), phone: text('phone') }
     const address = {
@@ -43,9 +49,9 @@ function CheckoutForm({ user }: { user: Account }) {
       region: text('region'),
       postcode: text('postcode'),
     }
-    if (![...Object.values(customer), address.line1, address.city].every(Boolean)) {
-      return setError('fillAll')
-    }
+    // The browser accepts a field with only spaces in it.
+    const empty = ['name', 'email', 'phone', 'line1', 'city'].find((field) => !text(field))
+    if (empty) return failField(form, empty, t('invalid.missing'))
     setError(undefined)
 
     change.mutate(
@@ -71,7 +77,7 @@ function CheckoutForm({ user }: { user: Account }) {
               ? 'blocked'
               : problem instanceof CartChangedError
                 ? 'cartChanged'
-                : 'orderFailed',
+                : problemKey(problem),
           ),
       },
     )
@@ -169,17 +175,14 @@ function CheckoutForm({ user }: { user: Account }) {
             </li>
           ))}
         </ul>
-        {error && (
-          <p role="alert" className="text-sm font-bold">
-            {t(error)}
-          </p>
-        )}
+        {error && <FormError>{t(error)}</FormError>}
         <Button
           type="submit"
-          disabled={change.isPending || change.isSuccess || cart.pending || !cart.ready}
+          loading={change.isPending || change.isSuccess}
+          disabled={cart.pending || !cart.ready}
           className="w-full"
         >
-          {t(change.isPending ? 'placingOrder' : 'placeOrder')}
+          {t('placeOrder')}
         </Button>
       </CartSummary>
     </form>
@@ -192,7 +195,7 @@ export function CheckoutPage() {
 
   return (
     <>
-      <title>{`${t('checkout')} · Store`}</title>
+      <PageTitle>{t('checkout')}</PageTitle>
       <h1 className="mb-6 text-3xl font-bold">{t('checkout')}</h1>
       {user ? (
         <CheckoutForm user={user} />
@@ -204,9 +207,9 @@ export function CheckoutPage() {
           {t('checkConnection')}
         </Notice>
       ) : (
-        <div role="status" aria-label={t('loadingProfile')}>
-          <Skeleton className="h-96" />
-        </div>
+        <Loading label={t('loadingProfile')}>
+          <CheckoutSkeleton />
+        </Loading>
       )}
     </>
   )

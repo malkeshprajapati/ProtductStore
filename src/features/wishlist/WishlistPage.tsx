@@ -1,10 +1,12 @@
 import { useQueries } from '@tanstack/react-query'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
 import { productQuery } from '@/features/products/api'
 import { ProductCard } from '@/features/products/components/ProductCard'
+import { ProductGrid, ProductGridSkeleton } from '@/features/products/components/ProductGrid'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { ApiError } from '@/lib/api-client'
 import { useWishlist } from './wishlist'
 
@@ -20,12 +22,12 @@ export function WishlistPage() {
 
   return (
     <>
-      <title>{`${t('wishlist')} · Store`}</title>
+      <PageTitle>{t('wishlist')}</PageTitle>
       <h1 className="mb-6 text-3xl font-bold">{t('wishlist')}</h1>
       {results.some(({ isPending }) => isPending) ? (
-        <div role="status" aria-label={t('loadingProducts')}>
-          <Skeleton className="h-80" />
-        </div>
+        <Loading label={t('loadingProducts')}>
+          <ProductGridSkeleton count={Math.min(ids.length, 12)} />
+        </Loading>
       ) : failed.length > 0 ? (
         <Notice
           title={t('productsFailed')}
@@ -42,13 +44,13 @@ export function WishlistPage() {
           {t('wishlistEmptyHelp')}
         </Notice>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+        <ProductGrid>
           {products.map((product) => (
             <li key={product.id}>
               <ProductCard product={product} />
             </li>
           ))}
-        </ul>
+        </ProductGrid>
       )}
     </>
   )

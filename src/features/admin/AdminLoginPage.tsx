@@ -1,9 +1,9 @@
 import { ShoppingBag } from 'lucide-react'
 import { useActionState } from 'react'
 import { Navigate, useLocation } from 'react-router'
-import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { FormError } from '@/features/auth/FormError'
+import { SubmitButton } from '@/features/auth/SubmitButton'
 import { AccountError, type AccountProblem } from '@/lib/account'
 import { HAS_DEMO, IS_LOCAL_FIREBASE, STORE_URL } from '@/lib/env'
 import { logIn, logInToDemo } from '@/lib/firebase'
@@ -13,6 +13,7 @@ const PROBLEMS: Partial<Record<AccountProblem, string>> = {
   rejected: 'Incorrect email or password.',
   notOwner: 'This account is for the store, not the admin panel.',
   busy: 'Too many attempts. Wait a few minutes and try again.',
+  offline: 'The server could not be reached. Check your connection, then try again.',
 }
 
 interface FormState {
@@ -32,10 +33,10 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
     await (demo ? logInToDemo() : logIn(email, password, 'admin'))
     return { email }
   } catch (error) {
-    const problem = error instanceof AccountError ? error.problem : 'offline'
+    const problem = error instanceof AccountError ? error.problem : 'failed'
     return {
       email,
-      error: PROBLEMS[problem] ?? 'The server could not be reached. Check your connection.',
+      error: PROBLEMS[problem] ?? 'Something went wrong. Try again in a moment.',
     }
   }
 }
@@ -43,13 +44,13 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
 export function AdminLoginPage() {
   const session = useSession()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/admin'
-  const [state, action, pending] = useActionState(submit, { email: '' })
+  const [state, action] = useActionState(submit, { email: '' })
 
   if (session) return <Navigate to={from} replace />
 
   return (
     <main className="grid min-h-dvh place-items-center bg-ink px-4 py-12">
-      <title>Admin log in · Store</title>
+      <title>Admin log in</title>
       <div className="w-full max-w-md rounded-3xl bg-white p-8 sm:p-10">
         <p className="mb-8 flex items-center gap-2 text-xl font-bold text-brand">
           <ShoppingBag className="size-6" aria-hidden />
@@ -57,11 +58,12 @@ export function AdminLoginPage() {
         </p>
         <h1 className="text-3xl font-bold">Admin log in</h1>
         <p className="mt-2 mb-8 text-muted">For the store’s owner only.</p>
-        <form action={action} noValidate className="space-y-5">
+        <form action={action} className="space-y-5">
           <Field
             key={state.email}
             label="Email"
             name="email"
+            required
             type="email"
             autoComplete="username"
             defaultValue={state.email}
@@ -69,36 +71,21 @@ export function AdminLoginPage() {
           <Field
             label="Password"
             name="password"
+            required
             type="password"
             autoComplete="current-password"
           />
           {state.error && <FormError>{state.error}</FormError>}
-          <Button type="submit" disabled={pending} className="w-full">
-            {pending ? 'Logging in…' : 'Log in'}
-          </Button>
+          <SubmitButton>Log in</SubmitButton>
           {HAS_DEMO && (
-            <Button
-              type="submit"
-              name="demo"
-              value="yes"
-              variant="secondary"
-              disabled={pending}
-              className="w-full"
-            >
+            <SubmitButton name="demo" value="yes" variant="secondary">
               Try the demo
-            </Button>
+            </SubmitButton>
           )}
           {IS_LOCAL_FIREBASE && (
-            <Button
-              type="submit"
-              name="test"
-              value="owner"
-              variant="secondary"
-              disabled={pending}
-              className="w-full"
-            >
+            <SubmitButton name="test" value="owner" variant="secondary">
               Use the test owner
-            </Button>
+            </SubmitButton>
           )}
         </form>
         {/* Full page loads, because the store has its own session. */}

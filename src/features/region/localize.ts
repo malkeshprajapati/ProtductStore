@@ -1,4 +1,5 @@
 import { categoryLabel } from '@/features/products/categories'
+import { localizeSection } from '@/features/home/model'
 import { DEFAULT_HOME, type HomeContent, type HomeText } from '@/features/store/model'
 import { CATEGORY_NAMES, translate, type MessageKey } from './messages'
 import type { Language } from './model'
@@ -63,6 +64,7 @@ export function localizeHome(
   language: Language,
 ): HomeContent {
   if (language === 'en') return home
+  const { sections } = home
   const text = (field: keyof HomeText) =>
     translations[language]?.[field] || builtInText(home, field, language) || homeText(home)[field]
   return {
@@ -70,5 +72,6 @@ export function localizeHome(
     hero: { ...home.hero, title: text('heroTitle'), text: text('heroText') },
     categories: { ...home.categories, title: text('tilesTitle') },
     deals: { ...home.deals, title: text('dealsTitle') },
+    ...(sections && { sections: sections.map((it) => localizeSection(it, language)) }),
   }
 }

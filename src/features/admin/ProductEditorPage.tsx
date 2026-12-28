@@ -5,6 +5,8 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
+import { failField } from '@/components/ui/failField'
+import { FormError } from '@/features/auth/FormError'
 import {
   countryName,
   direction,
@@ -14,7 +16,7 @@ import {
   type Regions,
 } from '@/features/region/model'
 import { availability, nextProductId, type StoreProduct } from '@/features/store/model'
-import { Checkbox, IconButton, PageHeader, Panel, SelectField, TextArea } from './components/controls'
+import { Checkbox, IconButton, PageHeader, Panel, SelectField, TextArea, UploadButton } from './components/controls'
 import { Dialog } from './components/Dialog'
 import { UnsavedDialog } from './components/UnsavedDialog'
 import { MAX_IMAGES_SIZE, readImage } from './image'
@@ -107,10 +109,10 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
     setUrl('')
   }
 
-  async function upload(files: FileList) {
+  async function upload(files: File[]) {
     setError('')
     try {
-      const added = await Promise.all([...files].map(readImage))
+      const added = await Promise.all(files.map((file) => readImage(file)))
       const next = [...new Set([...images, ...added])]
       if (next.join('').length > MAX_IMAGES_SIZE) {
         return setError('That is too many uploaded images for one product. Remove some first.')
@@ -124,16 +126,13 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const fields = readFields(event.currentTarget, regions)
-    if (!fields.title || !fields.sku) {
-      setError('Enter a name and a SKU.')
-      return
-    }
+    const form = event.currentTarget
+    const fields = readFields(form, regions)
+    if (!fields.title) return failField(form, 'title', 'Enter a name.')
+    if (!fields.sku) return failField(form, 'sku', 'Enter a SKU.')
     if (products.some(({ id, sku }) => id !== product?.id && sku === fields.sku)) {
-      setError(`Another product already uses the SKU ${fields.sku}.`)
-      return
+      return failField(form, 'sku', `Another product already uses the SKU ${fields.sku}.`)
     }
-    setError('')
 
     const details = {
       ...fields,
@@ -149,6 +148,7 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
           : [{ ...BLANK, ...details, id: nextProductId(store.products) }, ...store.products],
       }),
       {
+        key: 'form',
         onSuccess: () => {
           setDirty(false)
           void navigate('/admin/products')
@@ -176,15 +176,10 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
             </ButtonLink>
           </>
         )}
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" loading={save.isSaving('form')}>
           Save product
         </Button>
       </PageHeader>
-      {(error || save.isError) && (
-        <p role="alert" className="mb-6 rounded-lg bg-brand-soft p-4 text-sm font-bold">
-          {error || 'The product was not saved. Browser storage may be full or blocked.'}
-        </p>
-      )}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-6">
@@ -246,21 +241,12 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
               >
                 Add address
               </Button>
-              <label className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-white px-6 text-sm font-bold transition-colors focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand">
+              <UploadButton accept="image/*" multiple onFiles={upload}>
                 <ImagePlus className="size-4" aria-hidden />
                 Upload images
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  className="sr-only"
-                  onChange={(event) => {
-                    if (event.target.files?.length) void upload(event.target.files)
-                    event.target.value = ''
-                  }}
-                />
-              </label>
+              </UploadButton>
             </div>
+            {error && <FormError>{error}</FormError>}
           </Panel>
           <Panel title="Countries">
             <p className="text-sm text-muted">
@@ -426,16 +412,23 @@ function Editor({ product, initial }: { product?: StoreProduct; initial: typeof 
         <Dialog
           title={`Delete ${product.title}?`}
           confirmLabel="Delete"
+          pending={save.isSaving('delete')}
           onClose={() => setDeleting(false)}
           onConfirm={() => {
-            setDeleting(false)
-            setDirty(false)
-            // Leave first, so this page never shows a product that is gone.
-            void navigate('/admin/products')
-            save.mutate((store) => ({
-              ...store,
-              products: store.products.filter(({ id }) => id !== product.id),
-            }))
+            save.mutate(
+              (store) => ({
+                ...store,
+                products: store.products.filter(({ id }) => id !== product.id),
+              }),
+              {
+                key: 'delete',
+                leave: () => {
+                  setDirty(false)
+                  return navigate('/admin/products')
+                },
+                onSettled: () => setDeleting(false),
+              },
+            )
           }}
         >
           This cannot be undone. To hide the product and keep it, make it a draft instead.

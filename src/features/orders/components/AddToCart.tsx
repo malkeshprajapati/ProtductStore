@@ -30,7 +30,7 @@ export function AddToCart({ product }: { product: Product }) {
             onChange={setChosen}
           />
           <Button
-            className="min-w-44"
+            className="min-w-44 flex-1 sm:flex-none"
             onClick={() => {
               setQuantity(product.id, inCart + quantity)
               setChosen(1)

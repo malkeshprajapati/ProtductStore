@@ -87,8 +87,12 @@ export function ReviewsPage() {
               <div className="flex gap-2">
                 {status !== 'approved' && (
                   <Button
+                    loading={save.isSaving(`show ${review.id}`)}
+                    disabled={save.isSaving(`hide ${review.id}`)}
                     onClick={() =>
-                      save.mutate((store) => moderateReview(store, product.id, review.id, 'approved'))
+                      save.mutate((store) => moderateReview(store, product.id, review.id, 'approved'), {
+                        key: `show ${review.id}`,
+                      })
                     }
                   >
                     Publish
@@ -97,8 +101,12 @@ export function ReviewsPage() {
                 {status !== 'rejected' && (
                   <Button
                     variant="secondary"
+                    loading={save.isSaving(`hide ${review.id}`)}
+                    disabled={save.isSaving(`show ${review.id}`)}
                     onClick={() =>
-                      save.mutate((store) => moderateReview(store, product.id, review.id, 'rejected'))
+                      save.mutate((store) => moderateReview(store, product.id, review.id, 'rejected'), {
+                        key: `hide ${review.id}`,
+                      })
                     }
                   >
                     Hide

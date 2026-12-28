@@ -28,7 +28,7 @@ export function CustomersPage() {
         className="mb-4 h-11 w-full rounded-lg border border-line bg-white px-3.5 text-sm hover:border-muted"
       />
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-3xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-3xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               {['Customer', 'Orders', 'Spent (US$)', 'Last order', 'Status'].map((heading) => (
@@ -50,10 +50,10 @@ export function CustomersPage() {
                   </Link>
                   <span className="block text-xs text-muted">{email}</span>
                 </td>
-                <td className="p-3.5">{orders.length}</td>
-                <td className="p-3.5">{formatPrice(spent)}</td>
-                <td className="p-3.5">{formatTime(orders[0]!.placedAt)}</td>
-                <td className="p-3.5">
+                <td data-label="Orders" className="p-3.5">{orders.length}</td>
+                <td data-label="Spent" className="p-3.5">{formatPrice(spent)}</td>
+                <td data-label="Last order" className="p-3.5">{formatTime(orders[0]!.placedAt)}</td>
+                <td data-label="Status" className="p-3.5">
                   <div className="flex gap-1.5">
                     <Badge positive={!blocked}>{blocked ? 'Blocked' : 'Active'}</Badge>
                     {orders.some(({ sample }) => sample) && <Badge>Sample</Badge>}

@@ -18,6 +18,7 @@ import {
 import { getCart } from '@/features/orders/cart'
 import type { Coupon } from '@/features/orders/model'
 import { db, isOwner } from '@/lib/firebase'
+import { TooLargeError } from '@/lib/problem'
 import { getSession } from '@/lib/session'
 import { ACTIVITY_LIMIT } from './activity'
 import { loadCopy, saveCopy, type Entry, type PublicCopy } from './cache'
@@ -114,12 +115,11 @@ async function readOwn(userId: string, held: Entries): Promise<Entries> {
   const add = async (...parts: Promise<[string, Entry][]>[]) => {
     for (const [path, entry] of (await Promise.all(parts)).flat()) entries.set(path, entry)
   }
-  const counter = readOne('counters/orders')
 
   if (await isOwner()) {
     for (const [path, entry] of held) if (path.startsWith('orders/')) entries.set(path, entry)
     await add(
-      counter,
+      readOne('counters/orders'),
       readNewer('orders', held),
       ...['reviews', 'blocks', 'customers', 'drafts', 'coupons'].map((kind) =>
         readAll(collection(db, kind)),
@@ -131,7 +131,7 @@ async function readOwn(userId: string, held: Entries): Promise<Entries> {
 
   const mine = (kind: string) =>
     readAll(query(collection(db, kind), where('userId', '==', userId)))
-  await add(counter, mine('orders'), mine('reviews'), readOne(`blocks/${userId}`))
+  await add(readOne('counters/orders'), mine('orders'), mine('reviews'), readOne(`blocks/${userId}`))
   // Shoppers cannot list coupons, only look up those they know.
   const codes = new Set([...entries.values()].flatMap(({ data }) => (data.coupon as string) || []))
   const { coupon } = getCart()
@@ -194,7 +194,7 @@ const stamp = (data: DocumentData) => ({ ...data, updatedAt: serverTimestamp() }
 async function write(changes: Map<string, DocumentData | null>, known: Entries) {
   for (const data of changes.values()) {
     if (data && new Blob([JSON.stringify(data)]).size > MAX_DOCUMENT) {
-      throw new Error('Too large to save. Use fewer or smaller images.')
+      throw new TooLargeError()
     }
   }
   if (changes.size > ATOMIC_LIMIT) {

@@ -3,6 +3,7 @@ import type { Coupon, Order } from '@/features/orders/model'
 import type { Review } from '@/features/products/api'
 import { reviewStatus } from '@/features/products/reviews'
 import type { Regions } from '@/features/region/model'
+import type { Site } from '@/features/site/model'
 import type { Activity } from './activity'
 import type { HomeContent, StoreCategory, StoreData, StoreProduct } from './model'
 
@@ -13,7 +14,7 @@ import type { HomeContent, StoreCategory, StoreData, StoreProduct } from './mode
  * products    Live products, with their published reviews. A deleted or drafted one leaves
  *             `{ gone: true }` behind, so browsers holding a copy learn that it went.
  * drafts      Products only the owner may see
- * categories  settings/home  settings/regions
+ * categories  settings/home  settings/regions  settings/site
  * reviews     Shoppers' reviews and hidden ones, with their status
  * orders      counters/orders  coupons
  * customers   Private notes.  blocks: shoppers who may not order
@@ -83,6 +84,7 @@ export function toDocuments(store: StoreData, positions: Positions): Documents {
   addList(store.coupons, ({ code }) => `coupons/${code}`, put)
   documents.set('settings/home', { home: store.home, translations: store.homeTranslations })
   documents.set('settings/regions', { ...store.regions })
+  if (store.site) documents.set('settings/site', { ...store.site })
   for (const order of store.orders) {
     documents.set(`orders/${order.number}`, { ...order, quantities: quantitiesOf(order) })
   }
@@ -107,6 +109,7 @@ export function fromDocuments(
 ): { store: StoreData; positions: Positions } | null {
   const settings = documents.get('settings/home')
   const regions = documents.get('settings/regions')
+  const site = documents.get('settings/site') as Site | undefined
   if (!settings || !regions) return null
 
   const groups = new Map<string, [id: string, data: DocumentData][]>()
@@ -161,6 +164,7 @@ export function fromDocuments(
       categories: inOrder('categories', all<StoreCategory & { gone?: true }>('categories').filter(({ gone }) => !gone), ({ slug }) => slug),
       home: settings.home as HomeContent,
       homeTranslations: settings.translations as StoreData['homeTranslations'],
+      ...(site && { site }),
       regions: regions as unknown as Regions,
       orders: all<Order>('orders')
         .map((order) => omit(order, 'quantities') as Order)

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import type { Product } from '@/features/products/api'
 import { arrange, compareDocuments, fromDocuments, toDocuments } from './documents'
-import { createStore, type StoreData } from './model'
+import { DEFAULT_SITE } from '@/features/site/model'
+import { catalogueOf, createStore, type StoreData } from './model'
 
 const product = (id: number) =>
   ({
@@ -27,6 +28,15 @@ it('comes back the same', () => {
   expect(fromDocuments(documents)!.store).toEqual(store)
   expect(changesOf((it) => structuredClone(it)).size).toBe(0)
   expect(fromDocuments(new Map())).toBeNull()
+})
+
+it('keeps the branding in its own document, which a reset leaves alone', () => {
+  const changes = changesOf((store) => ({ ...store, site: DEFAULT_SITE }))
+  expect([...changes.keys()]).toEqual(['settings/site'])
+  const { store } = setUp()
+  const documents = toDocuments({ ...store, site: DEFAULT_SITE }, new Map())
+  expect(fromDocuments(documents)!.store.site).toEqual(DEFAULT_SITE)
+  expect({ ...store, site: DEFAULT_SITE, ...catalogueOf(store) }.site).toBe(DEFAULT_SITE)
 })
 
 it('writes only what differs', () => {

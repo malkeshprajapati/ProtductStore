@@ -1,6 +1,5 @@
 import { useActionState } from 'react'
 import { Link } from 'react-router'
-import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import type { MessageKey } from '@/features/region/messages'
 import { useRegion } from '@/features/region/useRegion'
@@ -8,6 +7,7 @@ import { sendPasswordReset } from '@/lib/firebase'
 import { AuthLayout } from './AuthLayout'
 import { FormError } from './FormError'
 import { problemKey } from './problem'
+import { SubmitButton } from './SubmitButton'
 
 interface FormState {
   email: string
@@ -28,7 +28,7 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
 
 export function ResetPasswordPage() {
   const { t } = useRegion()
-  const [state, action, pending] = useActionState(submit, { email: '' })
+  const [state, action] = useActionState(submit, { email: '' })
 
   return (
     <AuthLayout title={t('resetPassword')} help={t('resetPasswordHelp')}>
@@ -37,19 +37,18 @@ export function ResetPasswordPage() {
           {t('resetSent', { email: state.email })}
         </p>
       ) : (
-        <form action={action} noValidate className="space-y-5">
+        <form action={action} className="space-y-5">
           <Field
             key={state.email}
             label={t('email')}
             name="email"
+            required
             type="email"
             autoComplete="username"
             defaultValue={state.email}
           />
           {state.error && <FormError>{t(state.error)}</FormError>}
-          <Button type="submit" disabled={pending} className="w-full">
-            {t('sendLink')}
-          </Button>
+          <SubmitButton>{t('sendLink')}</SubmitButton>
         </form>
       )}
       <p className="mt-6 text-sm font-bold text-brand">

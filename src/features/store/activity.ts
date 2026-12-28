@@ -1,4 +1,6 @@
-import type { StoreData } from './model'
+import { sectionName, sectionsOf } from '@/features/home/model'
+import { DEFAULT_SITE } from '@/features/site/model'
+import type { HomeContent, StoreData } from './model'
 
 export interface Activity {
   /** Given when saved. */
@@ -75,6 +77,17 @@ const FIELD_NAMES: Record<string, string> = {
   warrantyInformation: 'warranty',
   returnPolicy: 'returns',
   minimumOrderQuantity: 'minimum order',
+  body: 'text',
+  showName: 'name beside the logo',
+  darkColour: 'dark colour',
+  taglineTranslations: 'tagline translations',
+  titleTranslations: 'heading translations',
+  startsOn: 'first day',
+  endsOn: 'last day',
+  items: 'content',
+  source: 'products shown',
+  maxPrice: 'highest price',
+  productIds: 'products',
 }
 
 /** The names of the fields that differ. */
@@ -138,13 +151,34 @@ export function describeChange(before: StoreData, after: StoreData): string {
         a.blocked !== b.blocked ? (b.blocked ? 'blocked' : 'unblocked') : 'note',
     }),
   ]
+  const [site, nextSite] = [before.site ?? DEFAULT_SITE, after.site ?? DEFAULT_SITE]
+  lines.push(
+    ...compareLists(site.pages, nextSite.pages, {
+      nouns: ['page', 'pages'],
+      key: ({ slug }) => slug,
+      name: ({ title }) => `“${title}”`,
+      detail: changedFields,
+    }),
+  )
+  const branding = changedFields({ ...site, pages: [] }, { ...nextSite, pages: [] })
+  if (branding) lines.push(`Changed the branding: ${branding}`)
   const { rates, defaultCountry, languages } = before.regions
   if (!same(rates, after.regions.rates)) lines.push('Changed exchange rates')
   if (defaultCountry !== after.regions.defaultCountry) {
     lines.push(`Made ${after.regions.defaultCountry} the default country`)
   }
   if (!same(languages, after.regions.languages)) lines.push('Changed the languages offered')
-  if (!same(before.home, after.home)) lines.push('Changed the home page')
+  const withoutSections = (home: HomeContent) => ({ ...home, sections: undefined })
+  const sections = compareLists(sectionsOf(before.home), sectionsOf(after.home), {
+    nouns: ['home page section', 'home page sections'],
+    key: ({ id }) => id,
+    name: sectionName,
+    detail: changedFields,
+  })
+  lines.push(...sections)
+  if (sections.length === 0 && !same(withoutSections(before.home), withoutSections(after.home))) {
+    lines.push('Changed the home page')
+  }
   if (!same(before.homeTranslations, after.homeTranslations)) {
     lines.push('Changed home page translations')
   }

@@ -37,7 +37,7 @@ export function CategoryNav() {
     <nav aria-label={t('categories')} className="border-t border-line">
       <ul
         ref={list}
-        className="mx-auto flex h-11 max-w-7xl gap-6 overflow-x-auto ltr:mask-r-from-92% rtl:mask-l-from-92% px-4 [scrollbar-width:none] sm:px-6"
+        className="mx-auto flex h-11 max-w-7xl gap-6 overflow-x-auto ltr:mask-r-from-92% rtl:mask-l-from-92% ps-4 pe-9 [scrollbar-width:none] sm:px-6"
       >
         {links.map(({ to, label, active }) => {
           const current = pathname === '/' && active

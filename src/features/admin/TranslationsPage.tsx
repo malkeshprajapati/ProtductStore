@@ -47,23 +47,28 @@ export function TranslationsPage() {
           </SelectField>
           <Checkbox
             label={`Offer ${name} in the store`}
-            checked={offered}
+            // Shows what was chosen while it is being saved.
+            checked={offered !== save.isSaving('offer')}
+            disabled={save.isSaving('offer')}
             onChange={() =>
-              save.mutate(({ regions, ...rest }) => ({
-                ...rest,
-                regions: {
-                  ...regions,
-                  languages: offered
-                    ? regions.languages.filter((it) => it !== language)
-                    : [...new Set([...regions.languages, language])],
-                },
-              }))
+              save.mutate(
+                ({ regions, ...rest }) => ({
+                  ...rest,
+                  regions: {
+                    ...regions,
+                    languages: offered
+                      ? regions.languages.filter((it) => it !== language)
+                      : [...new Set([...regions.languages, language])],
+                  },
+                }),
+                { key: 'offer' },
+              )
             }
           />
           <p className="text-sm text-muted">
             Buttons, labels and messages are already translated. {translated} of{' '}
             {store.products.length} products have a name in {name}; add names and descriptions on
-            each product’s page. Anything left empty here shows the text in grey.
+            each product’s page, and the texts of added home page sections on theirs. Anything left empty here shows the text in grey.
           </p>
         </Panel>
 
@@ -96,7 +101,7 @@ export function TranslationsPage() {
                     : category,
                 ),
               }),
-              { onSuccess: () => setDirty(false) },
+              { key: 'form', onSuccess: () => setDirty(false) },
             )
           }}
         >
@@ -128,7 +133,7 @@ export function TranslationsPage() {
               ))}
             </div>
           </Panel>
-          <Button type="submit" disabled={save.isPending}>
+          <Button type="submit" loading={save.isSaving('form')}>
             Save translations
           </Button>
         </form>

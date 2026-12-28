@@ -9,7 +9,14 @@ const LEVELS: Record<string, { label: string; test: (stock: number) => boolean }
   low: { label: `Low (${LOW_STOCK} or fewer)`, test: (stock) => stock > 0 && stock <= LOW_STOCK },
 }
 
-function StockInput({ product, onSave }: { product: StoreProduct; onSave: (n: number) => void }) {
+function StockInput({
+  product,
+  onSave,
+}: {
+  product: StoreProduct
+  /** `undo` puts the old number back. */
+  onSave: (stock: number, undo: () => void) => void
+}) {
   return (
     <input
       // Remounts to show a value saved elsewhere.
@@ -25,7 +32,9 @@ function StockInput({ product, onSave }: { product: StoreProduct; onSave: (n: nu
       }}
       onBlur={({ currentTarget: input }) => {
         if (!input.checkValidity()) input.value = String(product.stock)
-        else if (input.valueAsNumber !== product.stock) onSave(input.valueAsNumber)
+        else if (input.valueAsNumber !== product.stock) {
+          onSave(input.valueAsNumber, () => (input.value = String(product.stock)))
+        }
       }}
       className="h-10 w-28 rounded-lg border border-line px-3 hover:border-muted"
     />
@@ -66,7 +75,7 @@ export function InventoryPage() {
         Lowest stock first. A new quantity is saved when you press Enter or leave the box.
       </p>
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-2xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-2xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               {['Product', 'SKU', 'Availability', 'In stock'].map((heading) => (
@@ -87,20 +96,23 @@ export function InventoryPage() {
                     {product.title}
                   </Link>
                 </td>
-                <td className="p-3.5 text-muted">{product.sku}</td>
-                <td className="p-3.5">
+                <td data-label="SKU" className="p-3.5 text-muted">{product.sku}</td>
+                <td data-label="Availability" className="p-3.5">
                   <Badge positive={product.stock > LOW_STOCK}>{availability(product.stock)}</Badge>
                 </td>
-                <td className="p-3.5">
+                <td data-label="In stock" className="p-3.5">
                   <StockInput
                     product={product}
-                    onSave={(stock) =>
-                      save.mutate((store) => ({
-                        ...store,
-                        products: store.products.map((it) =>
-                          it.id === product.id ? { ...it, stock } : it,
-                        ),
-                      }))
+                    onSave={(stock, undo) =>
+                      save.mutate(
+                        (store) => ({
+                          ...store,
+                          products: store.products.map((it) =>
+                            it.id === product.id ? { ...it, stock } : it,
+                          ),
+                        }),
+                        { onError: undo },
+                      )
                     }
                   />
                 </td>

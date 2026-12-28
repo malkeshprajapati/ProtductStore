@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
+import { setPreference } from '@/features/region/preference'
 import { getSession, setSession } from '@/lib/session'
 import { fake, PASSWORD } from '@/test/fake-firebase'
 import { json, mockApi, renderApp, session } from '@/test/utils'
@@ -92,4 +93,13 @@ it('saves profile details, and offers to confirm the email', async () => {
   expect(getSession()?.user.name).toBe('Emily Smith')
   await user.click(screen.getByRole('button', { name: 'Send confirmation email' }))
   expect(await screen.findByText(/^Sent\./)).toBeInTheDocument()
+})
+
+it('asks for what is missing in the language of the shopper', async () => {
+  setPreference({ country: 'SA', language: 'ar' })
+  renderApp('/login')
+  await userEvent.click(await screen.findByRole('button', { name: 'تسجيل الدخول' }))
+  expect(document.documentElement).toHaveAttribute('dir', 'rtl')
+  expect(screen.getByLabelText('البريد الإلكتروني')).toHaveAccessibleDescription('املأ هذا الحقل.')
+  setPreference({ country: undefined, language: undefined })
 })

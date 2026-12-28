@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { useFieldError } from '@/components/ui/useFieldError'
+import { FormError } from '@/features/auth/FormError'
 import { useRegion } from '@/features/region/useRegion'
 import type { ShownOrder } from '../api'
 
@@ -11,6 +13,7 @@ interface Props {
 
 export function ReturnForm({ order, pending, onSubmit }: Props) {
   const { t, number } = useRegion()
+  const { props: checks, message } = useFieldError()
   const [error, setError] = useState(false)
   const reasonId = useId()
 
@@ -53,15 +56,15 @@ export function ReturnForm({ order, pending, onSubmit }: Props) {
           required
           maxLength={500}
           rows={3}
-          className="w-full rounded-lg border border-line bg-white px-3.5 py-3 hover:border-muted"
+          className="w-full rounded-lg border border-line bg-white px-3.5 py-3 hover:border-muted aria-invalid:border-2 aria-invalid:border-ink"
+          {...checks}
         />
+        {message}
       </div>
       {error && (
-        <p role="alert" className="text-sm font-bold">
-          {t('returnNone')}
-        </p>
+        <FormError>{t('returnNone')}</FormError>
       )}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" loading={pending}>
         {t('requestReturn')}
       </Button>
     </form>

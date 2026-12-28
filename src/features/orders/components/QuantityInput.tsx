@@ -10,7 +10,7 @@ interface Props {
 }
 
 const step =
-  'grid size-11 place-items-center transition-colors hover:text-brand disabled:opacity-30'
+  'grid w-11 place-items-center transition-colors hover:text-brand disabled:opacity-30'
 
 /** A quantity from `min` to `max`. A typed number counts on Enter or on leaving the box. */
 export function QuantityInput({ label, value, min, max, onChange }: Props) {
@@ -19,7 +19,7 @@ export function QuantityInput({ label, value, min, max, onChange }: Props) {
   const clamp = (next: number) => Math.max(min, Math.min(max, next))
 
   return (
-    <div role="group" aria-label={label} className="flex w-fit rounded-full border border-line">
+    <div role="group" aria-label={label} className="flex h-11 w-fit rounded-full border border-line">
       <button
         type="button"
         aria-label={t('less')}

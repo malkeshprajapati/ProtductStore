@@ -1,6 +1,6 @@
 import { redirect, type RouteObject } from 'react-router'
 import { AppShell } from '@/components/layout/AppShell'
-import { PageLoader } from '@/components/ui/PageLoader'
+import { LoadingRoute } from '@/components/layout/LoadingScreen'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { RequireOwner } from '@/features/auth/RequireOwner'
 import type { Area } from '@/lib/account'
@@ -45,6 +45,12 @@ const storeRoutes: RouteObject[] = [
         path: '/wishlist',
         lazy: async () => ({
           Component: (await import('@/features/wishlist/WishlistPage')).WishlistPage,
+        }),
+      },
+      {
+        path: '/pages/:slug',
+        lazy: async () => ({
+          Component: (await import('@/features/site/InfoPage')).InfoPage,
         }),
       },
       // Everything else belongs to an account.
@@ -200,6 +206,42 @@ const adminRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'home/new',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/HomeSectionPage')).HomeSectionPage,
+            }),
+          },
+          {
+            path: 'home/:id',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/HomeSectionPage')).HomeSectionPage,
+            }),
+          },
+          {
+            path: 'branding',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/BrandingPage')).BrandingPage,
+            }),
+          },
+          {
+            path: 'pages',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/PagesPage')).PagesPage,
+            }),
+          },
+          {
+            path: 'pages/new',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/PageEditorPage')).PageEditorPage,
+            }),
+          },
+          {
+            path: 'pages/:slug',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/PageEditorPage')).PageEditorPage,
+            }),
+          },
+          {
             path: 'countries',
             lazy: async () => ({
               Component: (await import('@/features/admin/CountriesPage')).CountriesPage,
@@ -239,7 +281,7 @@ const adminRoutes: RouteObject[] = [
 export const routesFor = (site: Area | undefined): RouteObject[] => [
   {
     ErrorBoundary: RouteError,
-    HydrateFallback: PageLoader,
+    HydrateFallback: LoadingRoute,
     children: [
       {
         path: '/reset-password',

@@ -9,24 +9,30 @@ import {
   ReceiptText,
   TicketPercent,
   ExternalLink,
+  FileText,
   Globe,
   House,
   Languages,
   LayoutDashboard,
+  LoaderCircle,
   LogOut,
   Package,
+  Palette,
   ShoppingBag,
   Tags,
 } from 'lucide-react'
-import { Component, Suspense, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading, Skeleton } from '@/components/ui/Skeleton'
+import { Toaster } from '@/components/ui/Toaster'
 import { STORE_URL } from '@/lib/env'
 import { logOut } from '@/lib/firebase'
+import { explainProblem } from '@/lib/problem'
+import { scrollKey } from '@/lib/scroll'
 import { useSession } from '@/lib/session'
-import { useSaveStatus } from './store'
+import { useIsSaving } from './store'
 
 const LINKS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard },
@@ -39,29 +45,24 @@ const LINKS = [
   { to: '/admin/reviews', label: 'Reviews', icon: Star },
   { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent },
   { to: '/admin/home', label: 'Home page', icon: House },
+  { to: '/admin/branding', label: 'Branding', icon: Palette },
+  { to: '/admin/pages', label: 'Pages', icon: FileText },
   { to: '/admin/countries', label: 'Countries', icon: Globe },
   { to: '/admin/translations', label: 'Translations', icon: Languages },
   { to: '/admin/activity', label: 'Activity', icon: History },
   { to: '/admin/data', label: 'Data', icon: Database },
 ]
 
-const STATUS = {
-  idle: '',
-  pending: 'Saving…',
-  success: 'Saved',
-  error: 'Not saved. Check your connection and try again. Very large images can also cause this.',
-}
-
 /** Catches a store that could not be loaded, and offers another try. */
 class LoadBoundary extends Component<
   { children: ReactNode; onRetry: () => void },
-  { failed: boolean }
+  { error: unknown }
 > {
-  state = { failed: false }
-  static getDerivedStateFromError = () => ({ failed: true })
+  state = { error: undefined }
+  static getDerivedStateFromError = (error: unknown) => ({ error: error ?? new Error() })
 
   render() {
-    if (!this.state.failed) return this.props.children
+    if (!this.state.error) return this.props.children
     return (
       <Notice
         title="This page did not load"
@@ -69,22 +70,33 @@ class LoadBoundary extends Component<
           <Button
             onClick={() => {
               this.props.onRetry()
-              this.setState({ failed: false })
+              this.setState({ error: undefined })
             }}
           >
             Try again
           </Button>
         }
       >
-        Check your connection and try again.
+        {explainProblem(this.state.error).text}
       </Notice>
     )
   }
 }
 
 export function AdminShell() {
-  const status = useSaveStatus()
+  const saving = useIsSaving()
   const name = useSession()?.user.name
+  const { pathname } = useLocation()
+  const nav = useRef<HTMLElement>(null)
+
+  // On a phone the current page may be far along the row.
+  useEffect(() => {
+    const row = nav.current
+    const current = row?.querySelector<HTMLElement>('[aria-current]')
+    if (!row || !current) return
+    const offset = current.getBoundingClientRect().left - row.getBoundingClientRect().left
+    row.scrollLeft += offset - (row.clientWidth - current.clientWidth) / 2
+  }, [pathname])
 
   return (
     <div className="min-h-dvh bg-surface lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -102,8 +114,12 @@ export function AdminShell() {
           <ShoppingBag className="size-6" aria-hidden />
           Store admin
         </Link>
-        <nav aria-label="Admin" className="overflow-x-auto [scrollbar-width:none]">
-          <ul className="flex gap-1 p-3 lg:mt-4 lg:flex-col lg:gap-0.5 lg:p-0">
+        <nav
+          ref={nav}
+          aria-label="Admin"
+          className="overflow-x-auto [scrollbar-width:none] max-lg:mask-r-from-92%"
+        >
+          <ul className="flex w-max gap-1 py-3 pr-9 pl-1 lg:mt-4 lg:w-auto lg:flex-col lg:gap-0.5 lg:p-0">
             {LINKS.map(({ to, label, icon: Icon }) => (
               <li key={to} className="shrink-0">
                 <NavLink
@@ -125,8 +141,14 @@ export function AdminShell() {
       </header>
       <div className="min-w-0">
         <div className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-4 border-b border-line bg-white px-4 py-2 text-sm sm:px-8">
-          <p role="status" className="text-muted">
-            {status && STATUS[status]}
+          {/* The outcome is announced as a message; see Toaster. */}
+          <p className="flex items-center gap-2 text-muted">
+            {saving && (
+              <>
+                <LoaderCircle className="size-4 animate-spin text-brand" aria-hidden />
+                Saving…
+              </>
+            )}
           </p>
           <div className="flex shrink-0 items-center gap-5 font-bold">
             {/* A new tab, because the store has its own login. */}
@@ -157,9 +179,18 @@ export function AdminShell() {
               <LoadBoundary onRetry={reset}>
                 <Suspense
                   fallback={
-                    <div role="status" aria-label="Loading">
-                      <Skeleton className="h-96" />
-                    </div>
+                    <Loading label="Loading">
+                      <Skeleton className="mb-6 h-8 w-48 sm:h-9" />
+                      <div className="space-y-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
+                        {[0, 1, 2, 3, 4, 5, 6].map((row) => (
+                          <div key={row} className="flex items-center gap-4">
+                            <Skeleton className="size-10 shrink-0" />
+                            <Skeleton className="h-4 flex-1" />
+                            <Skeleton className="h-4 w-20" />
+                          </div>
+                        ))}
+                      </div>
+                    </Loading>
                   }
                 >
                   <Outlet />
@@ -169,7 +200,10 @@ export function AdminShell() {
           </QueryErrorResetBoundary>
         </main>
       </div>
-      <ScrollRestoration />
+      <Toaster
+        labels={{ region: 'Notifications', dismiss: 'Dismiss', retry: 'Try again' }}
+      />
+      <ScrollRestoration getKey={scrollKey} />
     </div>
   )
 }

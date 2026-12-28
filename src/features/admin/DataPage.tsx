@@ -1,9 +1,10 @@
 import { Download, RotateCcw, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/Button'
+import { FormError } from '@/features/auth/FormError'
 import { withoutSamples, withSamples } from '@/features/orders/samples'
 import { parseStore, type StoreData } from '@/features/store/model'
-import { PageHeader, Panel } from './components/controls'
+import { PageHeader, Panel, UploadButton } from './components/controls'
 import { Dialog } from './components/Dialog'
 import { replaceCatalogue, useSaveStore, useStore } from './store'
 
@@ -51,28 +52,14 @@ export function DataPage() {
         </Panel>
         <Panel title="Import">
           <p className="text-sm text-muted">
-            Open an exported file. It replaces the catalogue, home page, countries and coupons for
-            everyone. Orders, customers and the activity log stay as they are.
+            Open an exported file. It replaces the catalogue, home page, countries, coupons, branding
+            and pages for everyone. Orders, customers and the activity log stay as they are.
           </p>
-          <label className="inline-flex h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-line px-6 text-sm font-bold transition-colors focus-within:outline-2 focus-within:outline-brand hover:border-brand hover:text-brand">
+          <UploadButton accept="application/json,.json" onFiles={([file]) => read(file!)}>
             <Upload className="size-4" aria-hidden />
             Import store
-            <input
-              type="file"
-              accept="application/json,.json"
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                if (file) void read(file)
-                event.target.value = ''
-              }}
-            />
-          </label>
-          {error && (
-            <p role="alert" className="text-sm font-bold">
-              {error}
-            </p>
-          )}
+          </UploadButton>
+          {error && <FormError>{error}</FormError>}
         </Panel>
         <Panel title="Sample orders">
           <p className="text-sm text-muted">
@@ -83,16 +70,16 @@ export function DataPage() {
           {samples === 0 ? (
             <Button
               variant="secondary"
-              disabled={save.isPending}
-              onClick={() => save.mutate((latest) => withSamples(latest))}
+              loading={save.isSaving('samples')}
+              onClick={() => save.mutate((latest) => withSamples(latest), { key: 'samples' })}
             >
               Add sample orders
             </Button>
           ) : (
             <Button
               variant="secondary"
-              disabled={save.isPending}
-              onClick={() => save.mutate((latest) => withoutSamples(latest))}
+              loading={save.isSaving('samples')}
+              onClick={() => save.mutate((latest) => withoutSamples(latest), { key: 'samples' })}
             >
               Remove {samples} sample orders
             </Button>
@@ -114,10 +101,13 @@ export function DataPage() {
         <Dialog
           title="Replace the catalogue?"
           confirmLabel="Replace"
+          pending={save.isSaving('import')}
           onClose={() => setIncoming(undefined)}
           onConfirm={() => {
-            save.mutate(replaceCatalogue(incoming))
-            setIncoming(undefined)
+            save.mutate(replaceCatalogue(incoming), {
+              key: 'import',
+              onSettled: () => setIncoming(undefined),
+            })
           }}
         >
           The file has {incoming.products.length} products and {incoming.categories.length}{' '}
@@ -129,10 +119,10 @@ export function DataPage() {
         <Dialog
           title="Go back to the original catalogue?"
           confirmLabel="Reset"
+          pending={save.isSaving('reset')}
           onClose={() => setResetting(false)}
           onConfirm={() => {
-            save.mutate(null)
-            setResetting(false)
+            save.mutate(null, { key: 'reset', onSettled: () => setResetting(false) })
           }}
         >
           Shoppers see it at once. Your current catalogue, settings and coupons will be lost unless you

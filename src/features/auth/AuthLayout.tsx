@@ -1,9 +1,13 @@
-import { BadgePercent, Search, ShoppingBag, Star, type LucideIcon } from 'lucide-react'
+import { BadgePercent, Search, Star, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { LoadingRoute } from '@/components/layout/LoadingScreen'
 import type { MessageKey } from '@/features/region/messages'
 import { RegionSwitcher } from '@/features/region/RegionSwitcher'
 import { useDocumentLanguage, useRegion } from '@/features/region/useRegion'
+import { Logo } from '@/features/site/Logo'
+import { PageTitle } from '@/features/site/PageTitle'
+import { useBranding, useSite } from '@/features/site/useSite'
 
 const BENEFITS: { icon: LucideIcon; text: MessageKey }[] = [
   { icon: Search, text: 'benefit.search' },
@@ -22,21 +26,24 @@ export function AuthLayout({
   children: ReactNode
 }) {
   const { t } = useRegion()
+  const { site, isPending } = useSite()
   useDocumentLanguage()
+  useBranding(site)
+
+  if (isPending) return <LoadingRoute />
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2">
-      <title>{`${title} · Store`}</title>
-      <div className="absolute end-4 top-4">
+    <main className="grid min-h-dvh grid-cols-1 lg:grid-cols-2">
+      <PageTitle>{title}</PageTitle>
+      <div className="absolute end-2 top-4 sm:end-4">
         <RegionSwitcher />
       </div>
       <section className="hidden flex-col justify-between bg-linear-160 from-ink to-brand p-14 text-white lg:flex">
-        <Link to="/" className="flex w-fit items-center gap-2 text-2xl font-bold outline-white">
-          <ShoppingBag className="size-7" aria-hidden />
-          Store
+        <Link to="/" className="w-fit max-w-full outline-white">
+          <Logo site={site} onDark className="text-2xl" />
         </Link>
         <p className="max-w-lg text-5xl leading-[1.1] font-bold text-balance xl:text-6xl">
-          {t('tagline')}
+          {site.tagline}
         </p>
         <ul className="space-y-4">
           {BENEFITS.map(({ icon: Icon, text }) => (
@@ -50,14 +57,10 @@ export function AuthLayout({
         </ul>
       </section>
 
-      <section className="grid place-items-center px-4 py-20 lg:py-12">
+      <section className="grid grid-cols-1 place-items-center px-4 py-20 lg:py-12">
         <div className="w-full max-w-sm">
-          <Link
-            to="/"
-            className="mb-10 flex w-fit items-center gap-2 text-2xl font-bold text-brand lg:hidden"
-          >
-            <ShoppingBag className="size-7" aria-hidden />
-            Store
+          <Link to="/" className="mb-10 block w-fit max-w-full text-brand lg:hidden">
+            <Logo site={site} className="text-2xl" />
           </Link>
           <h1 className="text-4xl font-bold">{title}</h1>
           <p className="mt-2 mb-8 text-muted">{help}</p>

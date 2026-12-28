@@ -27,7 +27,10 @@ function CustomerView({ customer }: { customer: CustomerSummary }) {
       <PageHeader title={name}>
         <Button
           variant="secondary"
-          onClick={() => save.mutate((store) => updateCustomer(store, id, { blocked: !blocked }))}
+          loading={save.isSaving('block')}
+          onClick={() =>
+            save.mutate((store) => updateCustomer(store, id, { blocked: !blocked }), { key: 'block' })
+          }
         >
           {blocked ? 'Allow orders again' : 'Block new orders'}
         </Button>
@@ -48,7 +51,7 @@ function CustomerView({ customer }: { customer: CustomerSummary }) {
                 </Link>
                 <span className="mr-auto text-muted">{formatTime(order.placedAt)}</span>
                 <Badge positive={order.status === 'delivered'}>{STATUS_LABELS[order.status]}</Badge>
-                <span className="w-28 text-right">{orderMoney(order, order.total)}</span>
+                <span className="w-28 text-right max-sm:w-full max-sm:text-left">{orderMoney(order, order.total)}</span>
               </li>
             ))}
           </ul>
@@ -74,12 +77,13 @@ function CustomerView({ customer }: { customer: CustomerSummary }) {
                 event.preventDefault()
                 const text = String(new FormData(event.currentTarget).get('note')).trim()
                 save.mutate((store) => updateCustomer(store, id, { note: text }), {
+                  key: 'form',
                   onSuccess: () => setDirty(false),
                 })
               }}
             >
               <TextArea label="Only you see this" name="note" defaultValue={note} />
-              <Button type="submit" disabled={save.isPending}>
+              <Button type="submit" loading={save.isSaving('form')}>
                 Save note
               </Button>
             </form>
@@ -90,10 +94,13 @@ function CustomerView({ customer }: { customer: CustomerSummary }) {
         <Dialog
           title={`Erase ${name}’s details?`}
           confirmLabel="Erase"
+          pending={save.isSaving('erase')}
           onClose={() => setErasing(false)}
           onConfirm={() => {
-            save.mutate((store) => eraseCustomer(store, id))
-            setErasing(false)
+            save.mutate((store) => eraseCustomer(store, id), {
+              key: 'erase',
+              onSettled: () => setErasing(false),
+            })
           }}
         >
           Removes the name, contact details, addresses and your note from this store. Orders keep

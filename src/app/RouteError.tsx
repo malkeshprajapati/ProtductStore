@@ -8,7 +8,7 @@ export function RouteError() {
 
   return (
     <main className="mx-auto max-w-xl px-4 py-24">
-      <title>{notFound ? 'Page not found · Store' : 'Error · Store'}</title>
+      <title>{notFound ? 'Page not found' : 'Error'}</title>
       <Notice
         title={notFound ? 'Page not found' : 'Something went wrong'}
         action={

@@ -1,6 +1,5 @@
 import { useActionState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import type { MessageKey } from '@/features/region/messages'
 import { useRegion } from '@/features/region/useRegion'
@@ -10,6 +9,7 @@ import { useSession } from '@/lib/session'
 import { AuthLayout } from './AuthLayout'
 import { FormError } from './FormError'
 import { problemKey } from './problem'
+import { SubmitButton } from './SubmitButton'
 
 interface FormState {
   name: string
@@ -37,17 +37,18 @@ export function RegisterPage() {
   const session = useSession()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
-  const [state, action, pending] = useActionState(submit, { name: '', email: '' })
+  const [state, action] = useActionState(submit, { name: '', email: '' })
 
   if (session) return <Navigate to={from} replace />
 
   return (
     <AuthLayout title={t('createAccount')} help={t('createAccountHelp')}>
-      <form action={action} noValidate className="space-y-5">
+      <form action={action} className="space-y-5">
         <Field
           key={`name-${state.name}`}
           label={t('fullName')}
           name="name"
+          required
           autoComplete="name"
           maxLength={100}
           defaultValue={state.name}
@@ -56,6 +57,7 @@ export function RegisterPage() {
           key={`email-${state.email}`}
           label={t('email')}
           name="email"
+          required
           type="email"
           autoComplete="username"
           defaultValue={state.email}
@@ -63,13 +65,13 @@ export function RegisterPage() {
         <Field
           label={t('newPassword', { n: MIN_PASSWORD })}
           name="password"
+          required
           type="password"
           autoComplete="new-password"
+          minLength={MIN_PASSWORD}
         />
         {state.error && <FormError>{t(state.error, { n: MIN_PASSWORD })}</FormError>}
-        <Button type="submit" disabled={pending} className="w-full">
-          {t(pending ? 'creatingAccount' : 'createAccount')}
-        </Button>
+        <SubmitButton>{t('createAccount')}</SubmitButton>
       </form>
       <p className="mt-6 text-sm font-bold text-brand">
         <Link to="/login" state={location.state} className="hover:underline">

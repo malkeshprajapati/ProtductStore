@@ -1,10 +1,28 @@
 import { Link } from 'react-router'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { Rating } from '@/components/ui/Rating'
+import { Skeleton, SkeletonLine } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
 import { WishlistButton } from '@/features/wishlist/WishlistButton'
 import { useCategoryName, type ProductSummary } from '../api'
 import { Price } from './Price'
+
+export function ProductCardSkeleton() {
+  return (
+    <div className="overflow-hidden rounded-2xl border border-line">
+      <Skeleton className="aspect-square rounded-none" />
+      <div className="p-3.5 sm:p-4">
+        <SkeletonLine className="h-4" width="w-1/3" />
+        <SkeletonLine className="mt-1 h-5 sm:h-5.5" width="w-full" />
+        <SkeletonLine className="mb-2 h-5 sm:hidden" width="w-1/2" />
+        <SkeletonLine className="mb-3 h-4 sm:mt-2" width="w-24" />
+        <SkeletonLine className="h-7" width="w-1/2" />
+        {/* Two prices rarely fit side by side here. */}
+        <SkeletonLine className="mt-1 h-5 sm:hidden" width="w-1/3" />
+      </div>
+    </div>
+  )
+}
 
 export function ProductCard({ product }: { product: ProductSummary }) {
   const { t, number } = useRegion()
@@ -32,7 +50,8 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         <p className="truncate text-xs text-muted">
           {product.brand ?? categoryName(product.category)}
         </p>
-        <h3 className="mt-1 mb-2 line-clamp-2 text-sm leading-snug font-bold group-hover:text-brand sm:text-base">
+        {/* On a phone every title takes two lines, so that ratings and prices line up. */}
+        <h3 className="mt-1 mb-2 line-clamp-2 max-sm:min-h-[2lh] text-sm leading-snug font-bold group-hover:text-brand sm:text-base">
           {/* The stretched link makes the whole card clickable. */}
           <Link
             to={`/list/${product.id}`}
@@ -47,7 +66,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
             <span aria-hidden>{number(Number(product.rating.toFixed(1)), 1)}</span>
           </div>
         )}
-        <div className="mt-auto">
+        <div className="sm:mt-auto">
           <Price product={product} badge={false} />
         </div>
       </div>

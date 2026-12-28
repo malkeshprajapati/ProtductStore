@@ -30,7 +30,7 @@ export function CouponsPage() {
         </ButtonLink>
       </PageHeader>
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-3xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-3xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               {['Code', 'Benefit', 'Minimum spend', 'Countries', 'Used', 'Status'].map(
@@ -56,18 +56,18 @@ export function CouponsPage() {
                       {coupon.code}
                     </Link>
                   </td>
-                  <td className="p-3.5">{benefit(coupon)}</td>
-                  <td className="p-3.5">
+                  <td data-label="Benefit" className="p-3.5">{benefit(coupon)}</td>
+                  <td data-label="Minimum spend" className="p-3.5">
                     {coupon.minSpend > 0 ? formatPrice(coupon.minSpend) : 'None'}
                   </td>
-                  <td className="p-3.5">
+                  <td data-label="Countries" className="p-3.5">
                     {coupon.countries.map((code) => countryName(code)).join(', ') || 'All'}
                   </td>
-                  <td className="p-3.5">
+                  <td data-label="Used" className="p-3.5">
                     {uses}
                     {coupon.limit !== null && ` of ${coupon.limit}`}
                   </td>
-                  <td className="p-3.5">
+                  <td data-label="Status" className="p-3.5">
                     <Badge positive={status === 'Active'}>{status}</Badge>
                   </td>
                 </tr>

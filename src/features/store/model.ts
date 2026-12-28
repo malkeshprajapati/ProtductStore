@@ -10,7 +10,9 @@ import {
 import type { CustomerRecord } from '@/features/orders/customers'
 import type { Category, Product, Review } from '@/features/products/api'
 import { REVIEW_STATUSES } from '@/features/products/reviews'
+import { areSections, type HomeSection } from '@/features/home/model'
 import { DEFAULT_REGIONS, isLanguage, type Language, type Regions } from '@/features/region/model'
+import { isSite, type Site } from '@/features/site/model'
 import type { Activity } from './activity'
 
 export type ProductStatus = 'active' | 'draft'
@@ -42,6 +44,8 @@ export interface HomeContent {
   categories: { enabled: boolean; title: string; slugs: string[] }
   /** Empty means the biggest discounts. */
   deals: { enabled: boolean; title: string; productIds: number[] }
+  /** Everything on the page, in order. Read it with `sectionsOf`; missing until it is changed. */
+  sections?: HomeSection[]
 }
 
 /** The home page's texts, which are what a translation replaces. */
@@ -60,6 +64,8 @@ export interface StoreData {
   categories: StoreCategory[]
   home: HomeContent
   homeTranslations: Partial<Record<Language, Partial<HomeText>>>
+  /** Missing until the owner first changes it. */
+  site?: Site
   regions: Regions
   /** Newest first. */
   orders: Order[]
@@ -367,7 +373,15 @@ export function parseStore(text: string): StoreData {
   ) {
     throw new Error('A category in this file is incomplete.')
   }
-  if (!matches(data.home, HOME)) throw new Error('The home page content in this file is incomplete.')
+  if (data.site !== undefined && !isSite(data.site)) {
+    throw new Error('The branding or pages in this file are incomplete.')
+  }
+  if (
+    !matches(data.home, HOME) ||
+    (data.home!.sections !== undefined && !areSections(data.home!.sections))
+  ) {
+    throw new Error('The home page content in this file is incomplete.')
+  }
 
   if (data.version! >= 4) {
     const { customers, activity } = data
@@ -439,6 +453,16 @@ export const catalogueOf = ({
   categories,
   home,
   homeTranslations,
+  site,
   regions,
   coupons,
-}: StoreData) => ({ products, categories, home, homeTranslations, regions, coupons })
+}: StoreData) => ({
+  products,
+  categories,
+  home,
+  homeTranslations,
+  regions,
+  coupons,
+  // The original catalogue has none, so a reset keeps the owner's.
+  ...(site && { site }),
+})

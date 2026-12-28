@@ -34,8 +34,21 @@ The API defaults to `https://dummyjson.com`. To use another, copy `.env.example`
 
 ## Admin panel
 
-Open `/admin` to manage products, stock, categories, the home page,
-countries, translations, orders, returns, coupons, customers and reviews, and to see sales.
+Open `/admin` to manage products, stock, categories, the home page, branding, pages, countries,
+translations, orders, returns, coupons, customers and reviews, and to see sales.
+
+**Branding** sets the store's name, logo, colours, tagline, contact details and footer links. **Pages**
+holds the owner's own pages, such as About or Returns, shown at `/pages/<name>` and linked from the
+footer. They are written as text with a few marks (`## heading`, `- item`, `**bold**`,
+`[link](https://…)`), which `features/site/RichText.tsx` lays out without ever using HTML. The outlines
+offered for new pages are only a start: have the privacy and terms pages checked by someone who knows
+the law where you sell.
+
+**Home page** arranges the sections of the home page. The main banner, category tiles and deals are
+always there and can be moved or hidden. Sliding banners, product rows, promo tiles and "why shop with
+us" can be added, up to 15 sections in all, each with optional first and last days and its own Arabic
+and Hindi texts. They are kept in `settings/home` with their pictures, which are shrunk and may take up
+about 700 KB together. `features/home/model.ts` describes them.
 
 **Data** exports a copy, imports a catalogue and goes back to the original one. The first save sets up
 an empty store from the demo catalogue.
@@ -132,8 +145,8 @@ so pages have nothing to do. When you add something to `StoreData`, describe its
 src/
   app/          Providers, routes, global styles and design tokens
   components/   Shared UI and the page layout
-  features/     One folder per domain: admin, auth, orders, products, profile, region, store,
-                wishlist
+  features/     One folder per domain: admin, auth, orders, products, profile, region, site,
+                store, wishlist
   lib/          Firebase, API client, session, environment, formatting
   test/         Test setup and helpers
 ```
@@ -141,4 +154,5 @@ src/
 - **Server data** lives in TanStack Query. Components never call `fetch` directly.
 - **Filters** live in the URL, so views can be shared and the back button works.
 - **The session** in `lib/session.ts` mirrors who Firebase says is signed in.
-- **Colours and fonts** are defined once, in `src/app/styles.css`.
+- **Colours and fonts** are defined once, in `src/app/styles.css`. The owner's colours replace them
+  in the store, but not in the admin panel.

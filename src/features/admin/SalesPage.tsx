@@ -46,14 +46,14 @@ export function SalesPage() {
     <>
       <PageHeader title="Sales" />
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <div role="group" aria-label="Period" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Period" className="flex flex-wrap gap-2 max-sm:w-full">
           {RANGES.map((days) => (
             <button
               key={days}
               type="button"
               aria-pressed={days === range}
               onClick={() => set('days', String(days))}
-              className={`h-10 rounded-full border px-4 text-sm font-bold transition-colors ${
+              className={`h-10 rounded-full border px-4 text-sm font-bold whitespace-nowrap transition-colors max-sm:flex-1 max-sm:px-2 ${
                 days === range
                   ? 'border-brand bg-brand text-white'
                   : 'border-line bg-white hover:border-brand hover:text-brand'
@@ -67,7 +67,7 @@ export function SalesPage() {
           aria-label="Country"
           value={country}
           onChange={(event) => set('country', event.target.value)}
-          className="h-10 rounded-full border border-line bg-white px-4 text-sm font-bold hover:border-muted"
+          className="h-10 rounded-full border border-line bg-white px-4 text-sm font-bold hover:border-muted max-sm:w-full"
         >
           <option value="">All countries</option>
           {countries.map(({ code, name }) => (

@@ -1,6 +1,5 @@
 import { useActionState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
-import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import type { MessageKey } from '@/features/region/messages'
 import { useRegion } from '@/features/region/useRegion'
@@ -10,6 +9,7 @@ import { useSession } from '@/lib/session'
 import { AuthLayout } from './AuthLayout'
 import { FormError } from './FormError'
 import { problemKey } from './problem'
+import { SubmitButton } from './SubmitButton'
 
 interface FormState {
   email: string
@@ -37,18 +37,19 @@ export function LoginPage() {
   const session = useSession()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
-  const [state, action, pending] = useActionState(submit, { email: '' })
+  const [state, action] = useActionState(submit, { email: '' })
 
   if (session) return <Navigate to={from} replace />
 
   return (
     <AuthLayout title={t('welcome')} help={t('welcomeHelp')}>
-      <form action={action} noValidate className="space-y-5">
+      <form action={action} className="space-y-5">
         <Field
           // Remounted per attempt: React resets the form after an action.
           key={state.email}
           label={t('email')}
           name="email"
+          required
           type="email"
           autoComplete="username"
           defaultValue={state.email}
@@ -56,24 +57,16 @@ export function LoginPage() {
         <Field
           label={t('password')}
           name="password"
+          required
           type="password"
           autoComplete="current-password"
         />
         {state.error && <FormError>{t(state.error)}</FormError>}
-        <Button type="submit" disabled={pending} className="w-full">
-          {t(pending ? 'loggingIn' : 'logIn')}
-        </Button>
+        <SubmitButton>{t('logIn')}</SubmitButton>
         {HAS_DEMO && (
-          <Button
-            type="submit"
-            name="demo"
-            value="yes"
-            variant="secondary"
-            disabled={pending}
-            className="w-full"
-          >
+          <SubmitButton name="demo" value="yes" variant="secondary">
             {t('tryDemo')}
-          </Button>
+          </SubmitButton>
         )}
         {IS_LOCAL_FIREBASE && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -84,7 +77,7 @@ export function LoginPage() {
                 type="submit"
                 name="test"
                 value={name}
-                disabled={pending}
+                formNoValidate
                 className="h-9 rounded-full border border-line px-3 font-bold hover:border-brand hover:text-brand"
               >
                 {name}

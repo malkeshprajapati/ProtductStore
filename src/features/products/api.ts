@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
+import { infiniteQueryOptions, keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query'
 import { localizeCategory, localizeHome, localizeProduct } from '@/features/region/localize'
 import type { RegionKey } from '@/features/region/model'
 import { useRegion } from '@/features/region/useRegion'
@@ -109,6 +109,8 @@ export const catalogQuery = (filters: CatalogFilters, region: RegionKey) =>
     queryKey: ['products', 'list', filters, region],
     queryFn: ({ pageParam, signal }) => fetchList(filters, region, pageParam, signal),
     initialPageParam: 0,
+    // Keeps the last result on screen when the filters or the language change.
+    placeholderData: keepPreviousData,
     getNextPageParam: ({ skip, products, total }) => {
       const next = skip + products.length
       return products.length > 0 && next < total ? next : undefined
@@ -119,6 +121,7 @@ export const catalogQuery = (filters: CatalogFilters, region: RegionKey) =>
 export const brandsQuery = ({ q, category }: Scope, region: RegionKey) =>
   queryOptions({
     queryKey: ['products', 'brands', q, category, region],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const store = await readCatalogue()
       return store && brandsIn(store, { q, category }, region)
@@ -135,6 +138,7 @@ export const showcaseQuery = (region: RegionKey) =>
       const path = `products?limit=200&select=${SUMMARY_FIELDS}`
       return (await request<ProductPage>(path, { signal })).products
     },
+    placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,
   })
 
@@ -170,6 +174,7 @@ export const productQuery = (id: string, region: RegionKey) =>
 export const categoriesQuery = ({ language }: RegionKey) =>
   queryOptions({
     queryKey: ['products', 'categories', language],
+    placeholderData: keepPreviousData,
     queryFn: async ({ signal }): Promise<Category[]> => {
       const store = await readCatalogue()
       const categories = store
@@ -193,6 +198,7 @@ export function useCategoryName() {
 export const homeQuery = ({ language }: RegionKey) =>
   queryOptions({
     queryKey: ['products', 'home', language],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const store = await readCatalogue()
       return localizeHome(store?.home ?? DEFAULT_HOME, store?.homeTranslations ?? {}, language)

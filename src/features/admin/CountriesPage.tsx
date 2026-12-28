@@ -22,7 +22,7 @@ export function CountriesPage() {
         switch in the header. Exchange rates do not update by themselves.
       </p>
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white">
-        <table className="w-full min-w-3xl text-left text-sm">
+        <table className="stacked w-full sm:min-w-3xl text-left text-sm">
           <thead className="bg-brand text-white">
             <tr>
               {['Country', 'US$1 equals', 'Tax', 'Language', 'A US$100 product', 'Status'].map(
@@ -49,17 +49,17 @@ export function CountriesPage() {
                     </Link>
                     {code === defaultCountry && <span className="text-muted"> (default)</span>}
                   </td>
-                  <td className="p-3.5">
+                  <td data-label="US$1 equals" className="p-3.5">
                     {rates[currency]} {currency}
                   </td>
-                  <td className="p-3.5">
+                  <td data-label="Tax" className="p-3.5">
                     {tax.rate > 0
                       ? `${tax.rate}% ${tax.name}, ${tax.included ? 'included' : 'added'}`
                       : 'None shown'}
                   </td>
-                  <td className="p-3.5">{LANGUAGES[language]}</td>
-                  <td className="p-3.5">{formatMoney(example, country, 'en')}</td>
-                  <td className="p-3.5">
+                  <td data-label="Language" className="p-3.5">{LANGUAGES[language]}</td>
+                  <td data-label="A US$100 product" className="p-3.5">{formatMoney(example, country, 'en')}</td>
+                  <td data-label="Status" className="p-3.5">
                     <Badge positive={enabled}>{enabled ? 'Open' : 'Closed'}</Badge>
                   </td>
                 </tr>

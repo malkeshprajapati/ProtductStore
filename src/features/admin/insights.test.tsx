@@ -261,8 +261,9 @@ it('takes a review from the shopper to the product page, and logs it', async () 
   expect(await screen.findByText('Lovely')).toBeInTheDocument()
 
   await act(() => router.navigate('/admin/activity'))
-  expect(await screen.findByText('Changed product “Product 1”: rating, reviews')).toBeInTheDocument()
-  expect(screen.getByRole('list', { name: 'Changes' })).toHaveTextContent('Emily Johnson')
+  const changes = await screen.findByRole('list', { name: 'Changes' })
+  expect(changes).toHaveTextContent('Changed product “Product 1”: rating, reviews')
+  expect(changes).toHaveTextContent('Emily Johnson')
 })
 
 it('has its own login, for the owner only', async () => {

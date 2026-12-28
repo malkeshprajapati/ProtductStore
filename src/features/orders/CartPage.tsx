@@ -4,12 +4,14 @@ import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { useSession } from '@/lib/session'
 import { usePricedCart } from './api'
 import { setCoupon, setQuantity } from './cart'
 import { CartSummary } from './components/CartSummary'
+import { CartSkeleton } from './components/OrderSkeletons'
 import { QuantityInput } from './components/QuantityInput'
 import { minimumSpend } from './pricing'
 
@@ -22,7 +24,7 @@ export function CartPage() {
   if (lines.length === 0) {
     return (
       <>
-        <title>{`${t('cart')} · Store`}</title>
+        <PageTitle>{t('cart')}</PageTitle>
         <Notice title={t('cartEmpty')} action={<ButtonLink to="/">{t('browse')}</ButtonLink>}>
           {t('cartEmptyHelp')}
         </Notice>
@@ -42,12 +44,12 @@ export function CartPage() {
 
   return (
     <>
-      <title>{`${t('cart')} · Store`}</title>
+      <PageTitle>{t('cart')}</PageTitle>
       <h1 className="mb-6 text-3xl font-bold">{t('cart')}</h1>
       {cart.pending ? (
-        <div role="status" aria-label={t('loadingProducts')}>
-          <Skeleton className="h-80" />
-        </div>
+        <Loading label={t('loadingProducts')}>
+          <CartSkeleton count={lines.length} />
+        </Loading>
       ) : (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <ul className="divide-y divide-line border-y border-line">

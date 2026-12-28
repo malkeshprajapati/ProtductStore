@@ -4,12 +4,14 @@ import { useId, useRef, useState } from 'react'
 import { useSearchParams, type NavigateOptions } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import { brandsQuery, catalogQuery, categoriesQuery, useCategoryName } from './api'
 import { ActiveFilters, FilterPanel } from './components/Filters'
 import { InfiniteScrollTrigger } from './components/InfiniteScrollTrigger'
 import { ProductCard } from './components/ProductCard'
+import { ProductGrid, ProductGridSkeleton } from './components/ProductGrid'
 import { Showcase } from './components/Showcase'
 import {
   countRefinements,
@@ -23,7 +25,6 @@ import {
   type Sort,
 } from './filters'
 
-const grid = 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
 const select =
   'h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-sm transition-colors hover:border-muted sm:flex-none'
 
@@ -35,12 +36,13 @@ export function CatalogPage() {
     setParams(writeFilters({ ...filters, ...change }), options)
   // Stay at the list: on the home page it sits below the showcase.
   const refine = (change: Partial<Refinements>) =>
-    update(change, { preventScrollReset: true, replace: true })
+    // At once, or a tick would lag behind the click and a quick second one could undo it.
+    update(change, { preventScrollReset: true, replace: true, flushSync: true })
   const refinements = countRefinements(filters)
 
   const { data: categories = [] } = useQuery(categoriesQuery(region))
   const categoryName = useCategoryName()
-  const { data: brands } = useQuery(brandsQuery(filters, region))
+  const { data: brands, isError: noBrands } = useQuery(brandsQuery(filters, region))
   const [open, setOpen] = useState(false)
   const panel = useId()
   const toggle = useRef<HTMLButtonElement>(null)
@@ -59,7 +61,7 @@ export function CatalogPage() {
 
   return (
     <>
-      <title>{`${heading} · Store`}</title>
+      <PageTitle>{heading}</PageTitle>
       {home && <Showcase />}
 
       <div
@@ -102,10 +104,12 @@ export function CatalogPage() {
               </option>
             ))}
           </select>
-          {brands && (
+          {/* In its place from the start, so that the list does not move when it can be used. */}
+          {brands !== null && !noBrands && (
             <Button
               ref={toggle}
               variant="secondary"
+              disabled={!brands}
               aria-expanded={open}
               aria-controls={panel}
               onClick={() => setOpen(!open)}
@@ -133,18 +137,9 @@ export function CatalogPage() {
       {brands && <ActiveFilters filters={filters} onChange={refine} />}
 
       {catalog.isPending ? (
-        <div role="status" aria-label={t('loadingProducts')} className={grid}>
-          {Array.from({ length: 8 }, (_, index) => (
-            <div key={index} className="overflow-hidden rounded-2xl border border-line">
-              <Skeleton className="aspect-square rounded-none" />
-              <div className="space-y-3 p-4">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-6 w-1/3" />
-              </div>
-            </div>
-          ))}
-        </div>
+        <Loading label={t('loadingProducts')}>
+          <ProductGridSkeleton />
+        </Loading>
       ) : catalog.isLoadingError ? (
         <Notice
           title={t('productsFailed')}
@@ -167,14 +162,18 @@ export function CatalogPage() {
         </Notice>
       ) : (
         <>
-          <ul className={grid}>
+          <ProductGrid
+            aria-busy={catalog.isPlaceholderData}
+            // Shown until the list just asked for arrives.
+            className={catalog.isPlaceholderData ? 'opacity-60' : ''}
+          >
             {products.map((product) => (
               <li key={product.id}>
                 <ProductCard product={product} />
               </li>
             ))}
-          </ul>
-          {catalog.hasNextPage && (
+          </ProductGrid>
+          {catalog.hasNextPage && !catalog.isPlaceholderData && (
             <InfiniteScrollTrigger
               loading={catalog.isFetching}
               failed={catalog.isFetchNextPageError}

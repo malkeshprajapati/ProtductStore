@@ -4,13 +4,19 @@ import { Link, useLocation, useParams } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
+import { problemKey } from '@/features/auth/problem'
 import { addReview } from '@/features/products/reviews'
+import type { MessageKey } from '@/features/region/messages'
 import { countryName, formatMoney } from '@/features/region/model'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
+import type { StoreData } from '@/features/store/model'
 import { useChangeStore } from '@/features/store/query'
+import { toast } from '@/lib/toast'
 import type { ShownOrder } from './api'
 import { cancelOrder, requestReturn } from './changes'
 import { OrdersFallback } from './components/OrdersFallback'
+import { OrderSkeleton } from './components/OrderSkeletons'
 import { ReviewForm } from './components/ReviewForm'
 import { ReturnForm } from './components/ReturnForm'
 import { TotalsList } from './components/TotalsList'
@@ -20,7 +26,23 @@ const panel = 'rounded-2xl border border-line p-6'
 
 function OrderView({ order }: { order: ShownOrder }) {
   const { t, date, number, language } = useRegion()
-  const change = useChangeStore()
+  const { mutate, isPending } = useChangeStore()
+  /** Changes the order, and says how it went. */
+  const change = (edit: (store: StoreData) => StoreData, done: MessageKey, after?: () => void) =>
+    mutate(edit, {
+      onSuccess: () => {
+        toast({ kind: 'success', topic: 'order', title: t(done) })
+        after?.()
+      },
+      onError: (error) =>
+        toast({
+          kind: 'error',
+          topic: 'order',
+          title: t('notDone'),
+          text: t(problemKey(error)),
+          onRetry: () => change(edit, done, after),
+        }),
+    })
   const justPlaced = (useLocation().state as { placed?: boolean } | null)?.placed
   const [asking, setAsking] = useState<'cancel' | 'return'>()
   const [reviewing, setReviewing] = useState<number>()
@@ -64,14 +86,21 @@ function OrderView({ order }: { order: ShownOrder }) {
                 <div className="mt-5 flex flex-wrap items-center gap-3">
                   <p className="w-full text-sm font-bold">{t('cancelConfirm')}</p>
                   <Button
-                    disabled={change.isPending}
+                    loading={isPending}
                     onClick={() =>
-                      change.mutate((store) => cancelOrder(store, order.number, ['placed']))
+                      change(
+                        (store) => cancelOrder(store, order.number, ['placed']),
+                        'orderCancelled',
+                      )
                     }
                   >
                     {t('cancelOrder')}
                   </Button>
-                  <Button variant="secondary" onClick={() => setAsking(undefined)}>
+                  <Button
+                    variant="secondary"
+                    disabled={isPending}
+                    onClick={() => setAsking(undefined)}
+                  >
                     {t('keepOrder')}
                   </Button>
                 </div>
@@ -108,10 +137,10 @@ function OrderView({ order }: { order: ShownOrder }) {
                     (reviewing === line.productId ? (
                       <ReviewForm
                         title={line.title}
-                        pending={change.isPending}
+                        pending={isPending}
                         onCancel={() => setReviewing(undefined)}
                         onSubmit={(rating, comment) =>
-                          change.mutate(
+                          change(
                             (store) =>
                               addReview(store, line.productId, {
                                 rating,
@@ -119,7 +148,8 @@ function OrderView({ order }: { order: ShownOrder }) {
                                 reviewerName: customer.name,
                                 userId: order.userId,
                               }),
-                            { onSuccess: () => setReviewing(undefined) },
+                            'reviewSent',
+                            () => setReviewing(undefined),
                           )
                         }
                       />
@@ -151,9 +181,9 @@ function OrderView({ order }: { order: ShownOrder }) {
               ) : asking === 'return' ? (
                 <ReturnForm
                   order={order}
-                  pending={change.isPending}
+                  pending={isPending}
                   onSubmit={(lines, reason) =>
-                    change.mutate((store) => requestReturn(store, order.number, lines, reason))
+                    change((store) => requestReturn(store, order.number, lines, reason), 'returnSent')
                   }
                 />
               ) : (
@@ -162,11 +192,6 @@ function OrderView({ order }: { order: ShownOrder }) {
                 </Button>
               )}
             </section>
-          )}
-          {change.isError && (
-            <p role="alert" className="text-sm font-bold">
-              {t('changeFailed')}
-            </p>
           )}
         </div>
 
@@ -206,7 +231,13 @@ export function OrderPage() {
   const { orders, refreshing, failed, retry } = useMyOrders()
   const order = orders?.find((it) => String(it.number) === number)
   // An order just placed is not in the list from before.
-  if (!orders || (!order && refreshing)) return <OrdersFallback failed={failed} retry={retry} />
+  if (!orders || (!order && refreshing)) {
+    return (
+      <OrdersFallback failed={failed} retry={retry}>
+        <OrderSkeleton />
+      </OrdersFallback>
+    )
+  }
   if (!order) {
     return (
       <Notice
@@ -219,7 +250,7 @@ export function OrderPage() {
   }
   return (
     <>
-      <title>{`${t('order', { number: String(order.number) })} · Store`}</title>
+      <PageTitle>{t('order', { number: String(order.number) })}</PageTitle>
       <OrderView key={order.number} order={order} />
     </>
   )

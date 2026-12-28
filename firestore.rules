@@ -100,7 +100,7 @@ service cloud.firestore {
     }
     match /settings/{name} {
       allow read: if true;
-      allow create, update: if stamped() && name in ['home', 'regions'] && isOwner();
+      allow create, update: if stamped() && name in ['home', 'regions', 'site'] && isOwner();
     }
 
     // Shoppers write one review of each product they received. The owner decides what is published.

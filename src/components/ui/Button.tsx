@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react'
 import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
 
@@ -9,6 +10,8 @@ const variants = {
   inverse: 'bg-white text-brand hover:bg-brand-soft',
 }
 
+const spinners = { primary: 'text-white', secondary: 'text-brand', inverse: 'text-brand' }
+
 interface VariantProps {
   variant?: keyof typeof variants
 }
@@ -17,9 +20,31 @@ export function Button({
   variant = 'primary',
   type = 'button',
   className = '',
+  loading = false,
+  disabled,
+  children,
   ...props
-}: ComponentProps<'button'> & VariantProps) {
-  return <button type={type} className={`${base} ${variants[variant]} ${className}`} {...props} />
+}: ComponentProps<'button'> & VariantProps & { loading?: boolean }) {
+  return (
+    <button
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      // The label stays, unseen, so that the button keeps its size and its name.
+      className={`${base} ${variants[variant]} ${className} ${
+        loading ? 'relative text-transparent! opacity-100!' : ''
+      }`}
+      {...props}
+    >
+      {children}
+      {loading && (
+        <LoaderCircle
+          className={`absolute inset-0 m-auto size-5 animate-spin ${spinners[variant]}`}
+          aria-hidden
+        />
+      )}
+    </button>
+  )
 }
 
 export function ButtonLink({

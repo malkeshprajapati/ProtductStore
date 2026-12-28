@@ -44,13 +44,21 @@ function ReturnPanel({ order }: { order: Order }) {
       {returned.status === 'requested' && (
         <div className="flex flex-wrap gap-3">
           <Button
-            onClick={() => save.mutate((store) => decideReturn(store, order.number, 'approved'))}
+            loading={save.isSaving('approve')}
+            disabled={save.isSaving('reject')}
+            onClick={() =>
+              save.mutate((store) => decideReturn(store, order.number, 'approved'), { key: 'approve' })
+            }
           >
             Approve return
           </Button>
           <Button
             variant="secondary"
-            onClick={() => save.mutate((store) => decideReturn(store, order.number, 'rejected'))}
+            loading={save.isSaving('reject')}
+            disabled={save.isSaving('approve')}
+            onClick={() =>
+              save.mutate((store) => decideReturn(store, order.number, 'rejected'), { key: 'reject' })
+            }
           >
             Decline return
           </Button>
@@ -64,7 +72,10 @@ function ReturnPanel({ order }: { order: Order }) {
             onChange={(event) => setRestock(event.target.checked)}
           />
           <Button
-            onClick={() => save.mutate((store) => refundReturn(store, order.number, restock))}
+            loading={save.isSaving('refund')}
+            onClick={() =>
+              save.mutate((store) => refundReturn(store, order.number, restock), { key: 'refund' })
+            }
           >
             Items received, mark as refunded
           </Button>
@@ -120,7 +131,9 @@ function OrderEditor({ order }: { order: Order }) {
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(event) => {
                   event.preventDefault()
-                  save.mutate((store) => advanceOrder(store, order.number, next, tracking.trim()))
+                  save.mutate((store) => advanceOrder(store, order.number, next, tracking.trim()), {
+                    key: 'form',
+                  })
                 }}
               >
                 {next === 'shipped' && (
@@ -132,7 +145,7 @@ function OrderEditor({ order }: { order: Order }) {
                     />
                   </div>
                 )}
-                <Button type="submit" disabled={save.isPending}>
+                <Button type="submit" loading={save.isSaving('form')}>
                   {ACTIONS[next as keyof typeof ACTIONS]}
                 </Button>
               </form>
@@ -206,10 +219,13 @@ function OrderEditor({ order }: { order: Order }) {
         <Dialog
           title={`Cancel order ${order.number}?`}
           confirmLabel="Cancel order"
+          pending={save.isSaving('cancel')}
           onClose={() => setCancelling(false)}
           onConfirm={() => {
-            save.mutate((store) => cancelOrder(store, order.number, ['placed', 'packed']))
-            setCancelling(false)
+            save.mutate((store) => cancelOrder(store, order.number, ['placed', 'packed']), {
+              key: 'cancel',
+              onSettled: () => setCancelling(false),
+            })
           }}
         >
           Its items go back in stock. This cannot be undone.

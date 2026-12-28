@@ -3,23 +3,34 @@ import { Avatar } from '@/components/ui/Avatar'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { Loading } from '@/components/ui/Skeleton'
 import { problemKey } from '@/features/auth/problem'
 import { useRegion } from '@/features/region/useRegion'
+import { PageTitle } from '@/features/site/PageTitle'
 import type { Account } from '@/lib/account'
 import { saveAccount, sendConfirmation, sendPasswordReset } from '@/lib/firebase'
+import { toast } from '@/lib/toast'
 import { profileQuery } from './api'
+import { ProfileSkeleton } from './ProfileSkeleton'
 
 function Profile({ account }: { account: Account }) {
   const { t } = useRegion()
   const client = useQueryClient()
+  const failed = (error: Error) =>
+    toast({ kind: 'error', topic: 'profile', title: t('notDone'), text: t(problemKey(error)) })
   const save = useMutation({
     mutationFn: saveAccount,
-    onSuccess: (_, saved) => client.setQueryData(profileQuery.queryKey, saved),
+    onSuccess: (_, saved) => {
+      client.setQueryData(profileQuery.queryKey, saved)
+      toast({ kind: 'success', topic: 'profile', title: t('saved') })
+    },
+    onError: failed,
   })
-  const confirm = useMutation({ mutationFn: sendConfirmation })
-  const reset = useMutation({ mutationFn: () => sendPasswordReset(account.email) })
-  const error = save.error ?? confirm.error ?? reset.error
+  const confirm = useMutation({ mutationFn: sendConfirmation, onError: failed })
+  const reset = useMutation({
+    mutationFn: () => sendPasswordReset(account.email),
+    onError: failed,
+  })
 
   return (
     <>
@@ -46,7 +57,7 @@ function Profile({ account }: { account: Account }) {
           {!confirm.isSuccess && (
             <Button
               variant="secondary"
-              disabled={confirm.isPending}
+              loading={confirm.isPending}
               onClick={() => confirm.mutate()}
             >
               {t('sendConfirmation')}
@@ -85,14 +96,9 @@ function Profile({ account }: { account: Account }) {
               defaultValue={account.phone}
             />
             <div className="flex items-center gap-4">
-              <Button type="submit" disabled={save.isPending}>
+              <Button type="submit" loading={save.isPending}>
                 {t('save')}
               </Button>
-              {save.isSuccess && (
-                <p role="status" className="text-sm text-muted">
-                  {t('saved')}
-                </p>
-              )}
             </div>
           </form>
         </section>
@@ -102,17 +108,12 @@ function Profile({ account }: { account: Account }) {
             {reset.isSuccess ? t('resetSent', { email: account.email }) : t('changePasswordHelp')}
           </p>
           {!reset.isSuccess && (
-            <Button variant="secondary" disabled={reset.isPending} onClick={() => reset.mutate()}>
+            <Button variant="secondary" loading={reset.isPending} onClick={() => reset.mutate()}>
               {t('sendLink')}
             </Button>
           )}
         </section>
       </div>
-      {error && (
-        <p role="alert" className="mt-6 text-sm font-bold">
-          {t(problemKey(error))}
-        </p>
-      )}
     </>
   )
 }
@@ -123,7 +124,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <title>{`${t('profile')} · Store`}</title>
+      <PageTitle>{t('profile')}</PageTitle>
       {account ? (
         <Profile account={account} />
       ) : isError ? (
@@ -134,10 +135,9 @@ export function ProfilePage() {
           {t('checkConnection')}
         </Notice>
       ) : (
-        <div role="status" aria-label={t('loadingProfile')} className="space-y-6">
-          <Skeleton className="h-44 rounded-3xl" />
-          <Skeleton className="h-72" />
-        </div>
+        <Loading label={t('loadingProfile')}>
+          <ProfileSkeleton />
+        </Loading>
       )}
     </>
   )

@@ -42,3 +42,69 @@
     }
   }
 }
+
+/* Outside the layers, so that these win over the utilities on the elements. */
+
+/* The browser's own arrow touches the border. */
+select {
+  appearance: none;
+  padding-inline-end: 2.5rem;
+  text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355606c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem;
+}
+
+[dir='rtl'] select {
+  background-position-x: 0.875rem;
+}
+
+/* A table with no room for its columns: each row becomes a card of labelled values. */
+@media (width < 40rem) {
+  .stacked,
+  .stacked tbody,
+  .stacked thead {
+    display: block;
+  }
+
+  /* Only a heading with a "select all" box is still of use. */
+  .stacked thead:not(:has(input)),
+  .stacked th:nth-child(n + 3) {
+    display: none;
+  }
+
+  .stacked tr {
+    display: grid;
+    gap: 0.375rem 0.75rem;
+    padding: 0.875rem;
+  }
+
+  .stacked tr:has(> :nth-child(1) > input[type='checkbox']) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .stacked :is(th, td) {
+    width: auto;
+    padding: 0;
+  }
+
+  .stacked :is(th, td):has(> input[type='checkbox']) {
+    align-self: center;
+  }
+
+  .stacked td[data-label] {
+    display: flex;
+    grid-column: -2 / -1;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    text-align: end;
+  }
+
+  .stacked td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+}

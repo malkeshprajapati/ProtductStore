@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
+import { failField } from '@/components/ui/failField'
 import { COUPON_KINDS, type Coupon, type CouponKind } from '@/features/orders/model'
 import { countryName } from '@/features/region/model'
 import { Checkbox, PageHeader, Panel, SelectField } from './components/controls'
@@ -19,12 +20,12 @@ function Editor({ coupon }: { coupon?: Coupon }) {
   const navigate = useNavigate()
   const { blocker, setDirty } = useUnsavedGuard()
   const [kind, setKind] = useState<CouponKind>(coupon?.kind ?? 'percent')
-  const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const data = new FormData(form)
     const text = (name: string) => String(data.get(name) ?? '').trim()
     const next: Coupon = {
       code: coupon?.code ?? text('code').toUpperCase(),
@@ -38,12 +39,11 @@ function Editor({ coupon }: { coupon?: Coupon }) {
       enabled: data.has('enabled'),
     }
     if (!coupon && coupons.some(({ code }) => code === next.code)) {
-      return setError(`There is already a coupon called ${next.code}.`)
+      return failField(form, 'code', `There is already a coupon called ${next.code}.`)
     }
     if (next.startsOn && next.endsOn && next.endsOn < next.startsOn) {
-      return setError('The last day is before the first.')
+      return failField(form, 'endsOn', 'The last day is before the first.')
     }
-    setError('')
     save.mutate(
       (store) => ({
         ...store,
@@ -52,6 +52,7 @@ function Editor({ coupon }: { coupon?: Coupon }) {
           : [next, ...store.coupons],
       }),
       {
+        key: 'form',
         onSuccess: () => {
           setDirty(false)
           void navigate('/admin/coupons')
@@ -69,15 +70,10 @@ function Editor({ coupon }: { coupon?: Coupon }) {
             Delete
           </Button>
         )}
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" loading={save.isSaving('form')}>
           Save coupon
         </Button>
       </PageHeader>
-      {error && (
-        <p role="alert" className="mb-6 rounded-lg bg-brand-soft p-4 text-sm font-bold">
-          {error}
-        </p>
-      )}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Panel title="Benefit">
           {!coupon && (
@@ -87,7 +83,7 @@ function Editor({ coupon }: { coupon?: Coupon }) {
               required
               maxLength={30}
               pattern="[A-Za-z0-9\-]+"
-              title="Letters, numbers and hyphens"
+              title="Use only letters, numbers and hyphens."
               autoComplete="off"
               className="h-12 w-full rounded-lg border border-line bg-white px-3.5 uppercase hover:border-muted"
             />
@@ -169,15 +165,23 @@ function Editor({ coupon }: { coupon?: Coupon }) {
         <Dialog
           title={`Delete ${coupon.code}?`}
           confirmLabel="Delete"
+          pending={save.isSaving('delete')}
           onClose={() => setDeleting(false)}
           onConfirm={() => {
-            setDeleting(false)
-            setDirty(false)
-            void navigate('/admin/coupons')
-            save.mutate((store) => ({
-              ...store,
-              coupons: store.coupons.filter(({ code }) => code !== coupon.code),
-            }))
+            save.mutate(
+              (store) => ({
+                ...store,
+                coupons: store.coupons.filter(({ code }) => code !== coupon.code),
+              }),
+              {
+                key: 'delete',
+                leave: () => {
+                  setDirty(false)
+                  return navigate('/admin/coupons')
+                },
+                onSettled: () => setDeleting(false),
+              },
+            )
           }}
         >
           Orders that used it keep their discount. To stop it for now, turn it off instead.

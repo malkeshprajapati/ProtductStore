@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { Button, ButtonLink } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Notice } from '@/components/ui/Notice'
+import { failField } from '@/components/ui/failField'
 import { countryName, isLanguage, LANGUAGES, type Country } from '@/features/region/model'
 import type { StoreData } from '@/features/store/model'
 import { COUNTRY_OPTIONS, CURRENCY_OPTIONS } from './codes'
@@ -52,7 +53,6 @@ function Editor({ country }: { country?: Country }) {
   const navigate = useNavigate()
   const { blocker, setDirty } = useUnsavedGuard()
   const [currency, setCurrency] = useState(country?.currency ?? '')
-  const [error, setError] = useState('')
   const [removing, setRemoving] = useState(false)
 
   const isDefault = country?.code === regions.defaultCountry
@@ -65,14 +65,16 @@ function Editor({ country }: { country?: Country }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const data = new FormData(event.currentTarget)
+    const form = event.currentTarget
+    const data = new FormData(form)
     const next = readCountry(data, country?.code ?? String(data.get('code')))
     const makeDefault = isDefault || data.has('default')
     if (next.shipping.maxDays < next.shipping.minDays) {
-      return setError('The longest delivery time is shorter than the shortest.')
+      return failField(form, 'maxDays', 'This is shorter than the shortest time.')
     }
-    if (next.tax.rate > 0 && !next.tax.name) return setError('Enter the name of the tax.')
-    setError('')
+    if (next.tax.rate > 0 && !next.tax.name) {
+      return failField(form, 'taxName', 'Enter the name of the tax, such as VAT.')
+    }
     // The default country is where everyone else lands, so it is always open.
     if (makeDefault) next.enabled = true
     const rate = next.currency === 'USD' ? 1 : Number(data.get('rate'))
@@ -98,6 +100,7 @@ function Editor({ country }: { country?: Country }) {
         }
       },
       {
+        key: 'form',
         onSuccess: () => {
           setDirty(false)
           void navigate('/admin/countries')
@@ -115,15 +118,10 @@ function Editor({ country }: { country?: Country }) {
             Remove
           </Button>
         )}
-        <Button type="submit" disabled={save.isPending}>
+        <Button type="submit" loading={save.isSaving('form')}>
           Save country
         </Button>
       </PageHeader>
-      {error && (
-        <p role="alert" className="mb-6 rounded-lg bg-brand-soft p-4 text-sm font-bold">
-          {error}
-        </p>
-      )}
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <Panel title="Store">
@@ -287,31 +285,38 @@ function Editor({ country }: { country?: Country }) {
         <Dialog
           title={`Remove ${countryName(country.code)}?`}
           confirmLabel="Remove"
+          pending={save.isSaving('delete')}
           onClose={() => setRemoving(false)}
           onConfirm={() => {
             const { code } = country
-            setRemoving(false)
-            setDirty(false)
-            void navigate('/admin/countries')
-            save.mutate((store) =>
-              // Another tab may have made it the default since.
-              store.regions.defaultCountry === code
-                ? store
-                : {
-                    ...store,
-                    products: withoutPrices(store.products, code).map((product) =>
-                      product.unavailableIn?.includes(code)
-                        ? {
-                            ...product,
-                            unavailableIn: product.unavailableIn.filter((it) => it !== code),
-                          }
-                        : product,
-                    ),
-                    regions: {
-                      ...store.regions,
-                      countries: store.regions.countries.filter((it) => it.code !== code),
+            save.mutate(
+              (store) =>
+                // Another tab may have made it the default since.
+                store.regions.defaultCountry === code
+                  ? store
+                  : {
+                      ...store,
+                      products: withoutPrices(store.products, code).map((product) =>
+                        product.unavailableIn?.includes(code)
+                          ? {
+                              ...product,
+                              unavailableIn: product.unavailableIn.filter((it) => it !== code),
+                            }
+                          : product,
+                      ),
+                      regions: {
+                        ...store.regions,
+                        countries: store.regions.countries.filter((it) => it.code !== code),
+                      },
                     },
-                  },
+              {
+                key: 'delete',
+                leave: () => {
+                  setDirty(false)
+                  return navigate('/admin/countries')
+                },
+                onSettled: () => setRemoving(false),
+              },
             )
           }}
         >

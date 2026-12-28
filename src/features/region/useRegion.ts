@@ -58,6 +58,9 @@ export function useRegion() {
   }, [regions, preference])
 }
 
+// A loading screen inside a page also sets the language, and must not undo it on leaving.
+let users = 0
+
 /** Puts the page in the shopper's language and direction for as long as the caller is shown. */
 export function useDocumentLanguage() {
   const { language } = useRegion()
@@ -65,7 +68,10 @@ export function useDocumentLanguage() {
     const root = document.documentElement
     root.lang = language
     root.dir = direction(language)
+    users += 1
     return () => {
+      users -= 1
+      if (users > 0) return
       root.lang = 'en'
       root.dir = 'ltr'
     }

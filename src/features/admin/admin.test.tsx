@@ -1,7 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { newItem, newSection, withSections } from '@/features/home/model'
 import type { Product } from '@/features/products/api'
+import { setPreference } from '@/features/region/preference'
 import { listProducts } from '@/features/store/catalog'
 import { readStore, updateStore } from '@/features/store/db'
 import { createStore, parseStore, slugify, type StoreData } from '@/features/store/model'
@@ -200,19 +202,154 @@ it('moves the products of a deleted category', async () => {
   expect((await readStore())!.products.every(({ category }) => category === 'laptops')).toBe(true)
 })
 
-it('publishes home page content', async () => {
-  const router = renderApp('/admin/home')
-  const user = userEvent.setup()
-  await user.click(await screen.findByLabelText('Show at the top of every page'))
-  await user.type(screen.getByLabelText('Message'), 'Free delivery today')
-  await user.selectOptions(screen.getByLabelText(/Deal products/), 'Product 3')
-  await user.click(screen.getByRole('button', { name: 'Save home page' }))
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'))
+describe('home page', () => {
+  it('publishes the announcement and the products of a section', async () => {
+    const router = renderApp('/admin/home')
+    const user = userEvent.setup()
+    await user.click(await screen.findByLabelText('Show at the top of every page'))
+    await user.type(screen.getByLabelText('Message'), 'Free delivery today')
+    await user.click(screen.getByRole('button', { name: 'Save announcement' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Saved'))
 
-  await router.navigate('/')
-  expect(await screen.findByText('Free delivery today')).toBeInTheDocument()
-  const deals = (await screen.findByRole('heading', { name: 'Top deals' })).parentElement!
-  expect(within(deals).getAllByRole('link').map((link) => link.textContent)).toEqual(['Product 3'])
+    await user.click(screen.getByRole('link', { name: 'Deals' }))
+    await user.selectOptions(await screen.findByLabelText(/Deal products/), 'Product 3')
+    await user.click(screen.getByRole('button', { name: 'Save section' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/home'))
+
+    await router.navigate('/')
+    expect(await screen.findByText('Free delivery today')).toBeInTheDocument()
+    const deals = (await screen.findByRole('heading', { name: 'Top deals' })).parentElement!
+    expect(within(deals).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Product 3',
+    ])
+  })
+
+  it('adds a row of products and puts it first', async () => {
+    const router = renderApp('/admin/home')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('link', { name: 'Add Product row' }))
+    await user.type(await screen.findByLabelText('Heading'), 'New arrivals')
+    await user.selectOptions(screen.getByLabelText('From'), 'Beauty')
+    expect(screen.getByText(/Now showing: Product 2, Product 1\./)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save section' }))
+
+    const name = 'Product row “New arrivals”'
+    for (const place of [2, 1, 0]) {
+      await user.click(await screen.findByRole('button', { name: `Move ${name} up` }))
+      await waitFor(async () =>
+        expect((await readStore())!.home.sections!.findIndex((it) => it.type === 'products')).toBe(
+          place,
+        ),
+      )
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: `Move ${name} down` })).toBeEnabled(),
+      )
+    }
+    expect((await readStore())!.activity[0]!.text).toBe('Reordered home page sections')
+
+    await router.navigate('/')
+    const row = (await screen.findByRole('heading', { name: 'New arrivals' })).closest('section')!
+    const titles = within(row).getAllByRole('heading', { level: 3 })
+    expect(titles.map((it) => it.textContent)).toEqual(['Product 2', 'Product 1'])
+    const headings = screen.getAllByRole('heading').map((it) => it.textContent)
+    expect(headings.indexOf('New arrivals')).toBeLessThan(headings.indexOf('Top deals'))
+  })
+
+  it('hides a section, and shows one only on its days', async () => {
+    const day = (offset: number) => {
+      const date = new Date()
+      date.setDate(date.getDate() + offset)
+      return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((part) => String(part).padStart(2, '0'))
+        .join('-')
+    }
+    const perks = (title: string, startsOn: string, endsOn: string) => ({
+      ...newSection('perks'),
+      title,
+      startsOn,
+      endsOn,
+    })
+    const { home } = original()
+    await saveStore({
+      home: withSections(home, (all) => [
+        ...all,
+        perks('Now', day(0), day(0)),
+        perks('Later', day(1), ''),
+        perks('Before', '', day(-1)),
+      ]),
+    })
+    const router = renderApp('/admin/home')
+    expect(await screen.findByText('Scheduled')).toBeInTheDocument()
+    expect(screen.getByText('Ended')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show Deals' }))
+    await waitFor(async () => expect((await readStore())!.home.deals.enabled).toBe(false))
+
+    await router.navigate('/')
+    expect(await screen.findByRole('heading', { name: 'Now' })).toBeInTheDocument()
+    for (const name of ['Later', 'Before', 'Top deals']) {
+      expect(screen.queryByRole('heading', { name })).not.toBeInTheDocument()
+    }
+  })
+
+  it('checks a banner, then shows it in the shopper’s language', async () => {
+    const router = renderApp('/admin/home/new?type=slides')
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Heading'), 'Winter sale')
+    await user.type(screen.getByLabelText('Words on the button'), 'Shop now')
+    await user.click(screen.getByRole('button', { name: 'Save section' }))
+    expect(await screen.findByText(/Choose where the button leads/)).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Leads to'), 'Another address…')
+    await user.type(screen.getByLabelText('Address'), 'javascript:alert(1)')
+    await user.click(screen.getByRole('button', { name: 'Save section' }))
+    expect(await screen.findByText(/Enter a full address/)).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Leads to'), 'Laptops')
+    await user.click(screen.getByText('Translations', { selector: 'summary' }))
+    await user.type(screen.getByLabelText(/^Heading in हिन्दी/), 'सर्दियों की सेल')
+    await user.click(screen.getByRole('button', { name: 'Save section' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/home'))
+
+    setPreference({ language: 'hi' })
+    await act(() => router.navigate('/'))
+    expect(await screen.findByRole('heading', { name: 'सर्दियों की सेल' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Shop now' })).toHaveAttribute(
+      'href',
+      '/?category=laptops',
+    )
+  })
+
+  it('deletes a section, but never the ones every store has', async () => {
+    const section = { ...newSection('promos'), title: 'Gifts' }
+    const { home } = original()
+    await saveStore({ home: withSections(home, (all) => [...all, section]) })
+    const router = renderApp('/admin/home/hero')
+    expect(await screen.findByRole('button', { name: 'Save section' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+
+    await act(() => router.navigate(`/admin/home/${section.id}`))
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }),
+    )
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/home'))
+    expect((await readStore())!.home.sections!.map(({ type }) => type)).toEqual([
+      'hero',
+      'categories',
+      'deals',
+    ])
+  })
+
+  it('refuses a file with an unsafe link, and accepts one from before sections', () => {
+    const { home } = original()
+    const unsafe = withSections(home, (all) => [
+      ...all,
+      { ...newSection('promos'), items: [newItem({ title: 'A', link: 'javascript:alert(1)' })] },
+    ])
+    const file = (value: typeof home) => JSON.stringify({ ...original(), home: value })
+    expect(() => parseStore(file(unsafe))).toThrow('home page content')
+    expect(parseStore(file(home)).home).toEqual(home)
+  })
 })
 
 it('keeps every edit when a reset cannot fetch the original', async () => {
@@ -221,6 +358,6 @@ it('keeps every edit when a reset cannot fetch the original', async () => {
   renderApp('/admin/data')
   await userEvent.click(await screen.findByRole('button', { name: 'Reset store' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Reset' }))
-  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Not saved'))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Not saved')
   expect((await readStore())!.products).toEqual([])
 })

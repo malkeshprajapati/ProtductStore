@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore/lite'
 import { AccountError, type Account, type AccountProblem, type Area } from './account'
 import { AREA, FIREBASE_CONFIG, IS_LOCAL_FIREBASE } from './env'
+import { problemOf } from './problem'
 import { setSession } from './session'
 
 /** Everything the app asks of Firebase. Who may do it is decided in firestore.rules. */
@@ -57,7 +58,9 @@ async function explain<T>(work: Promise<T>): Promise<T> {
     return await work
   } catch (error) {
     const code = error instanceof FirebaseError ? error.code : ''
-    throw new AccountError(PROBLEMS[code] ?? 'offline', error)
+    const offline =
+      code === 'auth/network-request-failed' || (!code && problemOf(error) === 'offline')
+    throw new AccountError(PROBLEMS[code] ?? (offline ? 'offline' : 'failed'), error)
   }
 }
 
@@ -92,7 +95,8 @@ export async function logIn(email: string, password: string, area: Area) {
     if (area === 'admin' && !(await isOwner())) throw new AccountError('notOwner')
   } catch (error) {
     await signOut(auth)
-    throw error instanceof AccountError ? error : new AccountError('offline', error)
+    if (error instanceof AccountError) throw error
+    throw new AccountError(problemOf(error) === 'offline' ? 'offline' : 'failed', error)
   } finally {
     settling = false
     show(auth.currentUser)
