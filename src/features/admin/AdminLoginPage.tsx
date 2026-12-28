@@ -29,7 +29,7 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
   const demo = form.has('demo')
   if (!demo && (!email || !password)) return { email, error: 'Enter your email and password.' }
   try {
-    await (demo ? logInToDemo('admin') : logIn(email, password, 'admin'))
+    await (demo ? logInToDemo() : logIn(email, password, 'admin'))
     return { email }
   } catch (error) {
     const problem = error instanceof AccountError ? error.problem : 'offline'

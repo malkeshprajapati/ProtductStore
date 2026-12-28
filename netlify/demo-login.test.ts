@@ -1,45 +1,56 @@
-import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { afterEach, expect, it, vi } from 'vitest'
 import demoLogin from './functions/demo-login'
 
-const { publicKey, privateKey } = generateKeyPairSync('rsa', {
-  modulusLength: 2048,
-  publicKeyEncoding: { type: 'spki', format: 'pem' },
-  privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-})
 const ask = (method = 'POST') => demoLogin(new Request('https://store.test/', { method }))
+const setUp = () => {
+  vi.stubEnv('DEMO_EMAIL', 'owner@example.com')
+  vi.stubEnv('DEMO_PASSWORD', 'secret-text')
+}
 
 afterEach(() => vi.unstubAllEnvs())
 
-it('signs a short login pass for the demo account', async () => {
-  vi.stubEnv('DEMO_USER_ID', 'owner')
-  vi.stubEnv(
-    'DEMO_SIGNING_KEY',
-    JSON.stringify({ client_email: 'demo@project.test', private_key: privateKey }),
-  )
+it('logs in on the server and passes on only the session', async () => {
+  setUp()
+  const firebase = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+    expect(String(init?.body)).toContain('secret-text')
+    return Response.json({
+      localId: '7',
+      email: 'owner@example.com',
+      idToken: 'id',
+      refreshToken: 'refresh',
+      expiresIn: '3600',
+      other: 'secret-text',
+    })
+  })
   const response = await ask()
+  expect(firebase).toHaveBeenCalledOnce()
   expect(response.headers.get('Cache-Control')).toBe('no-store')
-  const text = await response.text()
-  expect(text).not.toContain('PRIVATE KEY')
-
-  const [head, body, signature] = (JSON.parse(text) as { token: string }).token.split('.')
-  const signed = createVerify('RSA-SHA256').update(`${head}.${body}`)
-  expect(signed.verify(publicKey, signature!, 'base64url')).toBe(true)
-  const claims = JSON.parse(Buffer.from(body!, 'base64url').toString()) as Record<string, number>
-  expect(claims).toMatchObject({ uid: 'owner', iss: 'demo@project.test' })
-  expect(claims.exp! - claims.iat!).toBe(300)
+  expect(await response.json()).toEqual({
+    id: '7',
+    email: 'owner@example.com',
+    name: '',
+    idToken: 'id',
+    refreshToken: 'refresh',
+    expiresIn: '3600',
+  })
 })
 
-it('is off until it is set up, and never explains a bad key', async () => {
-  vi.stubEnv('DEMO_USER_ID', '')
+it('is off until it is set up, and tells visitors nothing about a failure', async () => {
+  const firebase = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () =>
+      Response.json({ error: { message: 'INVALID_LOGIN_CREDENTIALS' } }, { status: 400 }),
+    )
+  vi.stubEnv('DEMO_PASSWORD', '')
   expect((await ask()).status).toBe(404)
+  setUp()
   expect((await ask('GET')).status).toBe(405)
+  expect(firebase).not.toHaveBeenCalled()
 
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.stubEnv('DEMO_USER_ID', 'owner')
-  vi.stubEnv('DEMO_SIGNING_KEY', '{"private_key":"secret-text"}')
   const response = await ask()
-  expect(response.status).toBe(500)
+  expect(response.status).toBe(502)
   expect(await response.text()).toBe('')
+  expect(JSON.stringify(log.mock.calls)).toContain('INVALID_LOGIN_CREDENTIALS')
   expect(JSON.stringify(log.mock.calls)).not.toContain('secret-text')
 })

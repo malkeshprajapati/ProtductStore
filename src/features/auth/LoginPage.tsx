@@ -25,7 +25,7 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
   const demo = form.has('demo')
   if (!demo && (!email || !password)) return { email, error: 'login.empty' }
   try {
-    await (demo ? logInToDemo('store') : logIn(email, password, 'store'))
+    await (demo ? logInToDemo() : logIn(email, password, 'store'))
     return { email }
   } catch (error) {
     return { email, error: problemKey(error) }

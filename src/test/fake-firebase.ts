@@ -30,8 +30,7 @@ export async function logIn(email: string, password: string, area: Area) {
   if (area === 'admin' && account.id !== fake.owner) throw new AccountError('notOwner')
   signIn(account)
 }
-export const logInToDemo = async (area: Area) =>
-  logIn(fake.accounts.find(({ id }) => id === fake.owner)?.email ?? '', PASSWORD, area)
+export const logInToDemo = async () => signIn(fake.accounts.find(({ id }) => id === fake.owner)!)
 export const logOut = async () => setSession(null)
 export async function register(name: string, email: string) {
   check()

@@ -1,39 +1,42 @@
-import { createSign } from 'node:crypto'
+import { LIVE_CONFIG } from '../../src/lib/firebase-config'
 
 /**
- * Logs a visitor in to the account in DEMO_USER_ID, without a password reaching the browser.
- * Answers with a login pass that Firebase accepts once signed by one of the project's service
- * accounts. DEMO_SIGNING_KEY holds that account's key file; without it there is no demo login.
+ * Logs a visitor in to the demo account. The password stays on the server, in DEMO_PASSWORD; the
+ * browser gets only what Firebase answers, as after any login. Without it there is no demo login.
  */
-const AUDIENCE =
-  'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
-const LIFETIME = 5 * 60
-
-const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
-
 export default async function demoLogin(request: Request): Promise<Response> {
   const headers = { 'Cache-Control': 'no-store' }
   if (request.method !== 'POST') return new Response(null, { status: 405, headers })
 
-  const { DEMO_SIGNING_KEY, DEMO_USER_ID } = process.env
-  if (!DEMO_SIGNING_KEY || !DEMO_USER_ID) return new Response(null, { status: 404, headers })
+  const { DEMO_EMAIL, DEMO_PASSWORD, FIREBASE_AUTH_EMULATOR_HOST: local } = process.env
+  if (!DEMO_EMAIL || !DEMO_PASSWORD) return new Response(null, { status: 404, headers })
 
+  const service = `${local ? `http://${local}/` : 'https://'}identitytoolkit.googleapis.com/v1`
   try {
-    const key = JSON.parse(DEMO_SIGNING_KEY) as { client_email: string; private_key: string }
-    const now = Math.floor(Date.now() / 1000)
-    const content = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({
-      iss: key.client_email,
-      sub: key.client_email,
-      aud: AUDIENCE,
-      iat: now,
-      exp: now + LIFETIME,
-      uid: DEMO_USER_ID,
-    })}`
-    const signature = createSign('RSA-SHA256').update(content).sign(key.private_key, 'base64url')
-    return Response.json({ token: `${content}.${signature}` }, { headers })
-  } catch {
-    // Says nothing about the key, not even in the log.
-    console.error('DEMO_SIGNING_KEY is not a usable service account key file')
-    return new Response(null, { status: 500, headers })
+    const response = await fetch(
+      `${service}/accounts:signInWithPassword?key=${LIVE_CONFIG.apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: DEMO_EMAIL.trim(),
+          password: DEMO_PASSWORD,
+          returnSecureToken: true,
+        }),
+      },
+    )
+    const answer = (await response.json()) as Record<string, string> & {
+      error?: { message: string }
+    }
+    if (!response.ok) throw new Error(answer.error?.message ?? String(response.status))
+    const { localId, email, displayName, idToken, refreshToken, expiresIn } = answer
+    return Response.json(
+      { id: localId, email, name: displayName ?? '', idToken, refreshToken, expiresIn },
+      { headers },
+    )
+  } catch (error) {
+    // Firebase's reason, such as INVALID_LOGIN_CREDENTIALS. It never repeats the password.
+    console.error('Demo login failed:', error instanceof Error ? error.message : 'unknown')
+    return new Response(null, { status: 502, headers })
   }
 }

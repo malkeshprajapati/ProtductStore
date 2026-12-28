@@ -61,14 +61,14 @@ technical could change the account's password. Turn it on only for a store that 
 
 `netlify/functions/demo-login.ts` does the logging in, with these environment variables:
 
-| Variable           | Value                                                                   |
-| ------------------ | ----------------------------------------------------------------------- |
-| `VITE_DEMO_LOGIN`  | `true` shows the button                                                 |
-| `DEMO_USER_ID`     | The account's id, as in `staff/{account id}`                            |
-| `DEMO_SIGNING_KEY` | **Secret.** The JSON key file of a service account without any roles    |
+| Variable          | Value                                      |
+| ----------------- | ------------------------------------------ |
+| `VITE_DEMO_LOGIN` | `true` shows the button                    |
+| `DEMO_EMAIL`      | The account's email                        |
+| `DEMO_PASSWORD`   | **Secret.** Its password, kept by the host |
 
-Never give `DEMO_SIGNING_KEY` a name starting with `VITE_`, which would publish it. Remove it to turn
-the login off. It does not run with `npm run dev`; `npm run dev:local` has test accounts instead.
+Never give `DEMO_PASSWORD` a name starting with `VITE_`, which would publish it. Remove it to turn the
+login off. It does not run with `npm run dev`; `npm run dev:local` has test accounts instead.
 
 ## Data
 
