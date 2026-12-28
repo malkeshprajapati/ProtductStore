@@ -2,13 +2,13 @@ import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-qu
 import { localizeCategory, localizeHome, localizeProduct } from '@/features/region/localize'
 import type { RegionKey } from '@/features/region/model'
 import { useRegion } from '@/features/region/useRegion'
-import { listProducts, productsFor, visibleProducts } from '@/features/store/catalog'
+import { brandsIn, listProducts, productsFor, visibleProducts, type Scope } from '@/features/store/catalog'
 import { readCatalogue } from '@/features/store/db'
 import { availability, DEFAULT_HOME } from '@/features/store/model'
 import { ApiError, request } from '@/lib/api-client'
 import { categoryLabel } from './categories'
 import { publishedReviews, type ReviewStatus } from './reviews'
-import { SORTS, type CatalogFilters } from './filters'
+import { NO_REFINEMENTS, SORTS, type CatalogFilters } from './filters'
 
 export interface ProductSummary {
   id: number
@@ -115,6 +115,16 @@ export const catalogQuery = (filters: CatalogFilters, region: RegionKey) =>
     },
   })
 
+/** The brands to filter by, or null while there is only the API, which cannot filter. */
+export const brandsQuery = ({ q, category }: Scope, region: RegionKey) =>
+  queryOptions({
+    queryKey: ['products', 'brands', q, category, region],
+    queryFn: async () => {
+      const store = await readCatalogue()
+      return store && brandsIn(store, { q, category }, region)
+    },
+  })
+
 /** Enough of the catalogue to merchandise the home page: hero, category tiles and deals. */
 export const showcaseQuery = (region: RegionKey) =>
   queryOptions({
@@ -132,7 +142,8 @@ export const showcaseQuery = (region: RegionKey) =>
 export const relatedQuery = (category: string, region: RegionKey) =>
   queryOptions({
     queryKey: ['products', 'related', category, region],
-    queryFn: ({ signal }) => fetchList({ q: '', category, sort: 'rating' }, region, 0, signal),
+    queryFn: ({ signal }) => 
+      fetchList({ ...NO_REFINEMENTS, q: '', category, sort: 'rating' }, region, 0, signal),
     select: ({ products }) => products,
   })
 

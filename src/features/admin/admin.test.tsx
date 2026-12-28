@@ -7,6 +7,7 @@ import { readStore, updateStore } from '@/features/store/db'
 import { createStore, parseStore, slugify, type StoreData } from '@/features/store/model'
 import { setSession } from '@/lib/session'
 import { json, mockApi, renderApp, session } from '@/test/utils'
+import { NO_REFINEMENTS } from '@/features/products/filters'
 
 const product = (id: number, change: Partial<Product> = {}): Product => ({
   id,
@@ -57,7 +58,7 @@ beforeEach(() => {
 
 describe('saved catalogue', () => {
   const list = (store: StoreData, change = {}) =>
-    listProducts(store, { q: '', category: '', sort: 'featured', ...change }, { country: 'US', language: 'en' }, 0, 10).products.map(
+    listProducts(store, { ...NO_REFINEMENTS, q: '', category: '', sort: 'featured', ...change }, { country: 'US', language: 'en' }, 0, 10).products.map(
       ({ id }) => id,
     )
 

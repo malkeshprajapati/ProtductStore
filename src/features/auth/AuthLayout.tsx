@@ -1,5 +1,6 @@
 import { BadgePercent, Search, ShoppingBag, Star, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import type { MessageKey } from '@/features/region/messages'
 import { RegionSwitcher } from '@/features/region/RegionSwitcher'
 import { useDocumentLanguage, useRegion } from '@/features/region/useRegion'
@@ -30,10 +31,10 @@ export function AuthLayout({
         <RegionSwitcher />
       </div>
       <section className="hidden flex-col justify-between bg-linear-160 from-ink to-brand p-14 text-white lg:flex">
-        <p className="flex items-center gap-2 text-2xl font-bold">
+        <Link to="/" className="flex w-fit items-center gap-2 text-2xl font-bold outline-white">
           <ShoppingBag className="size-7" aria-hidden />
           Store
-        </p>
+        </Link>
         <p className="max-w-lg text-5xl leading-[1.1] font-bold text-balance xl:text-6xl">
           {t('tagline')}
         </p>
@@ -51,10 +52,13 @@ export function AuthLayout({
 
       <section className="grid place-items-center px-4 py-20 lg:py-12">
         <div className="w-full max-w-sm">
-          <p className="mb-10 flex items-center gap-2 text-2xl font-bold text-brand lg:hidden">
+          <Link
+            to="/"
+            className="mb-10 flex w-fit items-center gap-2 text-2xl font-bold text-brand lg:hidden"
+          >
             <ShoppingBag className="size-7" aria-hidden />
             Store
-          </p>
+          </Link>
           <h1 className="text-4xl font-bold">{title}</h1>
           <p className="mt-2 mb-8 text-muted">{help}</p>
           {children}

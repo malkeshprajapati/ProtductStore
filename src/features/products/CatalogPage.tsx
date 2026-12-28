@@ -1,14 +1,27 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { SlidersHorizontal } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
 import { useSearchParams, type NavigateOptions } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
-import { catalogQuery, categoriesQuery, useCategoryName } from './api'
+import { brandsQuery, catalogQuery, categoriesQuery, useCategoryName } from './api'
+import { ActiveFilters, FilterPanel } from './components/Filters'
 import { InfiniteScrollTrigger } from './components/InfiniteScrollTrigger'
 import { ProductCard } from './components/ProductCard'
 import { Showcase } from './components/Showcase'
-import { readFilters, SORTS, writeFilters, type CatalogFilters, type Sort } from './filters'
+import {
+  countRefinements,
+  inCurrency,
+  NO_REFINEMENTS,
+  readFilters,
+  SORTS,
+  writeFilters,
+  type CatalogFilters,
+  type Refinements,
+  type Sort,
+} from './filters'
 
 const grid = 'grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4'
 const select =
@@ -16,13 +29,21 @@ const select =
 
 export function CatalogPage() {
   const [params, setParams] = useSearchParams()
-  const filters = readFilters(params)
+  const { key: region, country, t } = useRegion()
+  const filters = inCurrency(readFilters(params), country.currency)
   const update = (change: Partial<CatalogFilters>, options?: NavigateOptions) =>
     setParams(writeFilters({ ...filters, ...change }), options)
+  // Stay at the list: on the home page it sits below the showcase.
+  const refine = (change: Partial<Refinements>) =>
+    update(change, { preventScrollReset: true, replace: true })
+  const refinements = countRefinements(filters)
 
-  const { key: region, t } = useRegion()
   const { data: categories = [] } = useQuery(categoriesQuery(region))
   const categoryName = useCategoryName()
+  const { data: brands } = useQuery(brandsQuery(filters, region))
+  const [open, setOpen] = useState(false)
+  const panel = useId()
+  const toggle = useRef<HTMLButtonElement>(null)
   const catalog = useInfiniteQuery(catalogQuery(filters, region))
   const products = catalog.data?.pages.flatMap((page) => page.products) ?? []
   const total = catalog.data?.pages[0]?.total
@@ -51,11 +72,13 @@ export function CatalogPage() {
             {total !== undefined && t('productCount', { n: total })}
           </p>
         </div>
-        <div className="flex w-full gap-3 sm:w-auto">
+        <div className="flex w-full flex-wrap gap-3 sm:w-auto">
           <select
             aria-label={t('category')}
             value={filters.category}
-            onChange={(event) => update({ q: '', category: event.target.value })}
+            onChange={(event) => 
+              update({ ...NO_REFINEMENTS, q: '', category: event.target.value })
+            }
             className={select}
           >
             <option value="">{t('allCategories')}</option>
@@ -68,7 +91,6 @@ export function CatalogPage() {
           <select
             aria-label={t('sortBy')}
             value={filters.sort}
-            // Stay at the list: on the home page it sits below the showcase.
             onChange={(event) =>
               update({ sort: event.target.value as Sort }, { preventScrollReset: true })
             }
@@ -80,8 +102,35 @@ export function CatalogPage() {
               </option>
             ))}
           </select>
+          {brands && (
+            <Button
+              ref={toggle}
+              variant="secondary"
+              aria-expanded={open}
+              aria-controls={panel}
+              onClick={() => setOpen(!open)}
+              className="w-full font-normal sm:w-auto"
+            >
+              <SlidersHorizontal className="size-4" aria-hidden />
+              {refinements > 0 ? t('filtersOn', { n: refinements }) : t('filters')}
+            </Button>
+          )}
         </div>
       </div>
+      {brands && open && (
+        <FilterPanel
+          id={panel}
+          filters={filters}
+          onChange={refine}
+          brands={brands}
+          total={total}
+          onClose={() => {
+            setOpen(false)
+            toggle.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
+      {brands && <ActiveFilters filters={filters} onChange={refine} />}
 
       {catalog.isPending ? (
         <div role="status" aria-label={t('loadingProducts')} className={grid}>
@@ -107,10 +156,14 @@ export function CatalogPage() {
         <Notice
           title={t('noProducts')}
           action={
-            <Button onClick={() => update({ q: '', category: '' })}>{t('showAll')}</Button>
+            refinements > 0 ? (
+              <Button onClick={() => refine(NO_REFINEMENTS)}>{t('clearFilters')}</Button>
+            ) : (
+              <Button onClick={() => update({ q: '', category: '' })}>{t('showAll')}</Button>
+            )
           }
         >
-          {t('noProductsHelp')}
+          {t(refinements > 0 ? 'noProductsFiltered' : 'noProductsHelp')}
         </Notice>
       ) : (
         <>

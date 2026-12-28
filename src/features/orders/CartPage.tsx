@@ -6,6 +6,7 @@ import { Notice } from '@/components/ui/Notice'
 import { ProductImage } from '@/components/ui/ProductImage'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { useRegion } from '@/features/region/useRegion'
+import { useSession } from '@/lib/session'
 import { usePricedCart } from './api'
 import { setCoupon, setQuantity } from './cart'
 import { CartSummary } from './components/CartSummary'
@@ -15,6 +16,7 @@ import { minimumSpend } from './pricing'
 export function CartPage() {
   const { t, money, name, country, regions } = useRegion()
   const cart = usePricedCart()
+  const signedIn = useSession() !== null
   const { lines, coupon } = cart
 
   if (lines.length === 0) {
@@ -146,6 +148,7 @@ export function CartPage() {
                 {t('checkout')}
               </Button>
             )}
+            {!signedIn && <p className="text-center text-sm text-muted">{t('checkoutLogIn')}</p>}
           </CartSummary>
         </div>
       )}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setSession } from '@/lib/session'
 import { json, mockApi, renderApp, session } from '@/test/utils'
-import { readFilters, writeFilters } from './filters'
+import { inCurrency, NO_REFINEMENTS, readFilters, writeFilters } from './filters'
 import { salePrice } from './pricing'
 
 const summary = (id: number, title = `Product ${id}`) => ({
@@ -23,12 +23,32 @@ beforeEach(() => setSession(session))
 
 describe('filters', () => {
   it('round-trips through the URL', () => {
-    const filters = { q: '', category: 'beauty', sort: 'price-asc' } as const
-    expect(readFilters(writeFilters(filters))).toEqual(filters)
+    const filters = {
+      ...NO_REFINEMENTS,
+      q: '',
+      category: 'beauty',
+      sort: 'price-asc',
+      brands: ['A & B', 'C'],
+      min: 5,
+      max: 20.5,
+      currency: 'USD',
+      rating: 4,
+      inStock: true,
+    } as const
+    expect(readFilters(writeFilters({ ...filters, brands: [...filters.brands] }))).toEqual(filters)
+  })
+
+  it('makes sense of a mistyped address, and leaves out foreign prices', () => {
+    const filters = readFilters(new URLSearchParams('min=30&max=9&currency=INR&rating=99&stock=x'))
+    expect(filters).toMatchObject({ min: 9, max: 30, rating: 0, inStock: false })
+    expect(readFilters(new URLSearchParams('min=-1&max=abc'))).toMatchObject(NO_REFINEMENTS)
+    expect(inCurrency(filters, 'INR')).toBe(filters)
+    expect(inCurrency(filters, 'USD')).toMatchObject({ min: undefined, max: undefined })
   })
 
   it('ignores an unknown sort and drops the category while searching', () => {
     expect(readFilters(new URLSearchParams('q=a&category=beauty&sort=toString'))).toEqual({
+      ...NO_REFINEMENTS,
       q: 'a',
       category: '',
       sort: 'featured',

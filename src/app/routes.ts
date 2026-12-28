@@ -21,39 +21,40 @@ const storeRoutes: RouteObject[] = [
     }),
   },
   {
-    Component: RequireAuth,
+    Component: AppShell,
     children: [
       {
-        Component: AppShell,
+        index: true,
+        lazy: async () => ({
+          Component: (await import('@/features/products/CatalogPage')).CatalogPage,
+        }),
+      },
+      {
+        path: '/list/:id',
+        lazy: async () => ({
+          Component: (await import('@/features/products/ProductPage')).ProductPage,
+        }),
+      },
+      {
+        path: '/cart',
+        lazy: async () => ({
+          Component: (await import('@/features/orders/CartPage')).CartPage,
+        }),
+      },
+      {
+        path: '/wishlist',
+        lazy: async () => ({
+          Component: (await import('@/features/wishlist/WishlistPage')).WishlistPage,
+        }),
+      },
+      // Everything else belongs to an account.
+      {
+        Component: RequireAuth,
         children: [
-          {
-            index: true,
-            lazy: async () => ({
-              Component: (await import('@/features/products/CatalogPage')).CatalogPage,
-            }),
-          },
-          {
-            path: '/list/:id',
-            lazy: async () => ({
-              Component: (await import('@/features/products/ProductPage')).ProductPage,
-            }),
-          },
-          {
-            path: '/cart',
-            lazy: async () => ({
-              Component: (await import('@/features/orders/CartPage')).CartPage,
-            }),
-          },
           {
             path: '/checkout',
             lazy: async () => ({
               Component: (await import('@/features/orders/CheckoutPage')).CheckoutPage,
-            }),
-          },
-          {
-            path: '/wishlist',
-            lazy: async () => ({
-              Component: (await import('@/features/wishlist/WishlistPage')).WishlistPage,
             }),
           },
           {

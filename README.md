@@ -95,6 +95,9 @@ The store (`/login`) and the admin panel (`/admin/login`) have separate logins. 
 works in both, shoppers' accounts only in the store. Both can be signed in at once in one browser;
 links between the two load the page afresh.
 
+Browsing, the cart and the wishlist need no account; checkout, orders and the profile do. What a guest
+put in the cart joins their account when they log in. Guests cannot look up coupons.
+
 The rules also cover orders. A shopper can only place an order for themselves, take from stock what
 that order contains, cancel it before it is packed and ask to return it. **They cannot check its
 prices**, or that stock was taken at all, so someone going around the app could place a wrong order.

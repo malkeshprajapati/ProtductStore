@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { Heart, LogOut, ShoppingBag } from 'lucide-react'
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { Heart, LogOut, ShoppingBag, User } from 'lucide-react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { Avatar } from '@/components/ui/Avatar'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { CartLink } from '@/features/orders/components/CartLink'
@@ -13,7 +13,8 @@ import { logOut } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
 
 export function AppShell() {
-  const name = useSession()?.user.name ?? ''
+  const user = useSession()?.user
+  const { pathname, search } = useLocation()
   const { key: region, t } = useRegion()
   const announcement = useQuery(homeQuery(region)).data?.announcement
   const { isPending } = useQuery(regionsQuery)
@@ -57,26 +58,40 @@ export function AppShell() {
               <Heart className="size-5" aria-hidden />
             </NavLink>
             <CartLink />
-            <NavLink
-              to="/profile"
-              aria-label={t('profile')}
-              className={({ isActive }) =>
-                `flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold transition-colors hover:bg-surface sm:pe-4 ${
-                  isActive ? 'bg-brand-soft text-brand' : ''
-                }`
-              }
-            >
-              <Avatar name={name} className="size-8" />
-              <span className="hidden max-w-32 truncate sm:inline">{name.split(' ')[0]}</span>
-            </NavLink>
-            <button
-              type="button"
-              onClick={() => void logOut()}
-              className="flex h-11 items-center gap-2 rounded-full px-2 text-sm sm:px-3 font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
-            >
-              <LogOut className="size-4.5" aria-hidden />
-              <span className="sr-only lg:not-sr-only">{t('logOut')}</span>
-            </button>
+            {user ? (
+              <>
+                <NavLink
+                  to="/profile"
+                  aria-label={t('profile')}
+                  className={({ isActive }) =>
+                    `flex h-11 items-center gap-2.5 rounded-full px-2 text-sm font-bold transition-colors hover:bg-surface sm:pe-4 ${
+                      isActive ? 'bg-brand-soft text-brand' : ''
+                    }`
+                  }
+                >
+                  <Avatar name={user.name} className="size-8" />
+                  <span className="hidden max-w-32 truncate sm:inline">{user.name.split(' ')[0]}</span>
+                </NavLink>
+                <button
+                  type="button"
+                  onClick={() => void logOut()}
+                  className="flex h-11 items-center gap-2 rounded-full px-2 text-sm sm:px-3 font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+                >
+                  <LogOut className="size-4.5" aria-hidden />
+                  <span className="sr-only lg:not-sr-only">{t('logOut')}</span>
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                state={{ from: pathname + search }}
+                className="ms-1 grid size-11 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark sm:w-auto sm:px-5"
+              >
+                {/* Some languages have no room for the words on a phone. */}
+                <User className="size-5 sm:hidden" aria-hidden />
+                <span className="sr-only sm:not-sr-only">{t('logIn')}</span>
+              </Link>
+            )}
           </div>
         </div>
         <CategoryNav />

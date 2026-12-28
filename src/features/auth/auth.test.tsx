@@ -16,10 +16,20 @@ async function logIn(email: string, password: string) {
   await user.click(screen.getByRole('button', { name: 'Log in' }))
 }
 
-it('returns the visitor to the page they asked for after logging in', async () => {
-  const router = renderApp('/list/7')
+it('asks for a login only where an account is needed, and then goes there', async () => {
+  const router = renderApp('/orders')
   await logIn('emily@example.com', PASSWORD)
+  expect(await screen.findByText('You have no orders yet')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/orders')
+})
+
+it('lets a guest look around, and returns them to the same page after logging in', async () => {
+  const router = renderApp('/list/7')
   expect(await screen.findByText('Product not found')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('link', { name: 'Log in' }))
+  await logIn('emily@example.com', PASSWORD)
+  expect(await screen.findByRole('button', { name: 'Log out' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/list/7')
 })
 
@@ -38,9 +48,9 @@ it('says when the server cannot be reached', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('We could not reach the server.')
 })
 
-it('logs out to the login page', async () => {
+it('leaves the account pages on logging out', async () => {
   setSession(session)
-  renderApp('/list/7')
+  renderApp('/orders')
   await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
   expect(await screen.findByLabelText('Email')).toBeInTheDocument()
 })

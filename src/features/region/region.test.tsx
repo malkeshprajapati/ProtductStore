@@ -10,6 +10,7 @@ import { json, mockApi, renderApp, session } from '@/test/utils'
 import { translate } from './messages'
 import { DEFAULT_REGIONS, findCountry, formatMoney, quote } from './model'
 import { setPreference } from './preference'
+import { NO_REFINEMENTS } from '@/features/products/filters'
 
 const product = (id: number, change: Partial<Product> = {}): Product => ({
   id,
@@ -117,7 +118,7 @@ describe('saved data', () => {
     const ids = (code: string) =>
       listProducts(
         store,
-        { q: '', category: '', sort: 'price-asc' },
+        { ...NO_REFINEMENTS, q: '', category: '', sort: 'price-asc' },
         { country: code, language: 'en' },
         0,
         10,

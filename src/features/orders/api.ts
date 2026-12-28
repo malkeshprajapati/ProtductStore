@@ -7,9 +7,10 @@ import { useRegion } from '@/features/region/useRegion'
 import { readCoupon, readStore } from '@/features/store/db'
 import type { StoreData } from '@/features/store/model'
 import { ApiError } from '@/lib/api-client'
+import { useSession } from '@/lib/session'
 import { useCart } from './cart'
 import type { Order, OrderLine } from './model'
-import { couponProblem, localDay, priceOrder } from './pricing'
+import { couponProblem, localDay, priceOrder, type CouponProblem } from './pricing'
 
 /** An order as its owner sees it: with pictures, and names in their language. */
 export interface ShownOrder extends Order {
@@ -53,14 +54,15 @@ export const ordersQuery = (userId: string | undefined, language: Language) =>
     enabled: userId !== undefined,
   })
 
-const couponQuery = (code: string) =>
+/** Only people with an account may look codes up. */
+const couponQuery = (code: string, signedIn: boolean) =>
   queryOptions({
     queryKey: ['products', 'coupon', code],
     queryFn: async () => {
       const coupon = await readCoupon(code)
       return { coupon, uses: coupon?.used ?? 0 }
     },
-    enabled: code !== '',
+    enabled: signedIn && code !== '',
   })
 
 export type LineProblem = 'gone' | 'soldOut' | 'tooMany'
@@ -74,11 +76,12 @@ function lineProblem(product: Product | undefined, quantity: number): LineProble
 /** The cart with current products, prices and problems. */
 export function usePricedCart() {
   const cart = useCart()
+  const signedIn = useSession() !== null
   const { key: region, country, regions, quote } = useRegion()
   const results = useQueries({
     queries: cart.lines.map(({ id }) => productQuery(String(id), region)),
   })
-  const { data: found, isLoading: checking } = useQuery(couponQuery(cart.coupon))
+  const { data: found, isLoading: checking } = useQuery(couponQuery(cart.coupon, signedIn))
 
   const lines = cart.lines.map((line, index) => {
     const { data, error } = results[index]!
@@ -92,15 +95,18 @@ export function usePricedCart() {
   })
   const priced = lines.filter(({ product }) => product)
   const { subtotal } = priceOrder(priced, undefined, country, regions)
-  const problem =
-    cart.coupon && !checking
-      ? couponProblem(
-          found?.coupon ?? undefined,
-          { subtotal, uses: found?.uses ?? 0, today: localDay() },
-          country,
-          regions,
-        )
-      : null
+  const problem: CouponProblem | 'logIn' | null = !cart.coupon
+    ? null
+    : !signedIn
+      ? 'logIn'
+      : checking
+        ? null
+        : couponProblem(
+            found?.coupon ?? undefined,
+            { subtotal, uses: found?.uses ?? 0, today: localDay() },
+            country,
+            regions,
+          )
   const coupon = cart.coupon && !checking && !problem ? (found?.coupon ?? undefined) : undefined
 
   return {
