@@ -23,6 +23,7 @@ import {
 } from 'lucide-react'
 import { Component, Suspense, useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { Loading, Skeleton } from '@/components/ui/Skeleton'
@@ -85,7 +86,7 @@ class LoadBoundary extends Component<
 
 export function AdminShell() {
   const saving = useIsSaving()
-  const name = useSession()?.user.name
+  const name = useSession()?.user.name ?? ''
   const { pathname } = useLocation()
   const nav = useRef<HTMLElement>(null)
 
@@ -162,7 +163,17 @@ export function AdminShell() {
                 <ExternalLink className="size-4" aria-hidden />
               </a>
             )}
-            <span className="hidden max-w-40 truncate text-muted sm:inline">{name}</span>
+            <NavLink
+              to="/admin/profile"
+              aria-label={`Your profile, ${name}`}
+              title="Your profile"
+              className={({ isActive }) =>
+                `flex h-10 items-center gap-2 hover:text-brand ${isActive ? 'text-brand' : 'text-muted'}`
+              }
+            >
+              <Avatar name={name} className="size-8 text-sm" />
+              <span className="hidden max-w-40 truncate sm:inline">{name}</span>
+            </NavLink>
             <button
               type="button"
               onClick={() => void logOut()}

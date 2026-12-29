@@ -40,7 +40,7 @@ export function ProductCard({ product }: { product: ProductSummary }) {
         />
       </div>
       {percent > 0 && (
-        <span className="absolute top-3 start-3 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white">
+        <span className="absolute top-3 start-3 rounded-pill bg-brand px-2.5 py-1 text-xs font-bold text-white">
           {t('percentOff', { n: percent })}
         </span>
       )}

@@ -26,7 +26,7 @@ import {
 } from './filters'
 
 const select =
-  'h-11 min-w-0 flex-1 rounded-full border border-line bg-white px-4 text-sm transition-colors hover:border-muted sm:flex-none'
+  'h-11 min-w-0 flex-1 rounded-pill border border-line bg-white px-4 text-sm transition-colors hover:border-muted sm:flex-none'
 
 export function CatalogPage() {
   const [params, setParams] = useSearchParams()

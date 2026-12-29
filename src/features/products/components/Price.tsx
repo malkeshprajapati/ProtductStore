@@ -22,7 +22,7 @@ export function Price({ product, large, badge = true }: PriceProps) {
             {money(list)}
           </s>
           {badge && (
-            <span className="rounded-full bg-positive-soft px-2.5 py-1 text-xs font-bold">
+            <span className="rounded-pill bg-positive-soft px-2.5 py-1 text-xs font-bold">
               {t('percentOff', { n: percent })}
             </span>
           )}

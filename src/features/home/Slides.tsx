@@ -35,7 +35,7 @@ function Slide({ slide, first }: { slide: HomeItem; first: boolean }) {
         {button && link && (
           <SmartLink
             to={link}
-            className="mt-7 inline-flex min-h-11 items-center rounded-full bg-white px-6 py-2 text-sm font-bold text-brand outline-white transition-colors hover:bg-brand-soft"
+            className="mt-7 inline-flex min-h-11 items-center rounded-pill bg-white px-6 py-2 text-sm font-bold text-brand outline-white transition-colors hover:bg-brand-soft"
           >
             {button}
           </SmartLink>

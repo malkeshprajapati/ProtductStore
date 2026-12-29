@@ -19,7 +19,7 @@ export function QuantityInput({ label, value, min, max, onChange }: Props) {
   const clamp = (next: number) => Math.max(min, Math.min(max, next))
 
   return (
-    <div role="group" aria-label={label} className="flex h-11 w-fit rounded-full border border-line">
+    <div role="group" aria-label={label} className="flex h-11 w-fit rounded-pill border border-line">
       <button
         type="button"
         aria-label={t('less')}

@@ -78,7 +78,7 @@ export function LoginPage() {
                 name="test"
                 value={name}
                 formNoValidate
-                className="h-9 rounded-full border border-line px-3 font-bold hover:border-brand hover:text-brand"
+                className="h-9 rounded-pill border border-line px-3 font-bold hover:border-brand hover:text-brand"
               >
                 {name}
               </button>

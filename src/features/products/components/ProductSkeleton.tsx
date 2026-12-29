@@ -21,8 +21,8 @@ export function ProductSkeleton() {
             <SkeletonLine className="mt-1 h-5" width="w-60" />
             <SkeletonLine className="mt-4 h-5" width="w-36" />
             <div className="mt-6 flex gap-3">
-              <Skeleton className="h-11 w-35 rounded-full" />
-              <Skeleton className="h-11 flex-1 rounded-full sm:w-44 sm:flex-none" />
+              <Skeleton className="h-11 w-35 rounded-pill" />
+              <Skeleton className="h-11 flex-1 rounded-pill sm:w-44 sm:flex-none" />
             </div>
           </div>
           <SkeletonLine className="h-6.5" width="w-full" />

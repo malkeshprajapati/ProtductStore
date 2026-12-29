@@ -6,6 +6,7 @@ import type { MessageKey } from '@/features/region/messages'
 import { RegionSwitcher } from '@/features/region/RegionSwitcher'
 import { useDocumentLanguage, useRegion } from '@/features/region/useRegion'
 import { Logo } from '@/features/site/Logo'
+import { lookOf } from '@/features/site/model'
 import { PageTitle } from '@/features/site/PageTitle'
 import { useBranding, useSite } from '@/features/site/useSite'
 
@@ -27,6 +28,7 @@ export function AuthLayout({
 }) {
   const { t } = useRegion()
   const { site, isPending } = useSite()
+  const { loginImage } = lookOf(site)
   useDocumentLanguage()
   useBranding(site)
 
@@ -38,14 +40,21 @@ export function AuthLayout({
       <div className="absolute end-2 top-4 sm:end-4">
         <RegionSwitcher />
       </div>
-      <section className="hidden flex-col justify-between bg-linear-160 from-ink to-brand p-14 text-white lg:flex">
-        <Link to="/" className="w-fit max-w-full outline-white">
+      <section className="relative hidden flex-col justify-between bg-linear-160 from-ink to-brand p-14 text-white lg:flex">
+        {loginImage && (
+          <>
+            <img src={loginImage} alt="" className="absolute inset-0 size-full object-cover" />
+            {/* Keeps the words readable on any picture. */}
+            <span className="absolute inset-0 bg-linear-160 from-ink/85 to-ink/55" />
+          </>
+        )}
+        <Link to="/" className="relative w-fit max-w-full outline-white">
           <Logo site={site} onDark className="text-2xl" />
         </Link>
-        <p className="max-w-lg text-5xl leading-[1.1] font-bold text-balance xl:text-6xl">
+        <p className="relative max-w-lg text-5xl leading-[1.1] font-bold text-balance xl:text-6xl">
           {site.tagline}
         </p>
-        <ul className="space-y-4">
+        <ul className="relative space-y-4">
           {BENEFITS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-4">
               <span className="grid size-11 place-items-center rounded-full bg-white/15">

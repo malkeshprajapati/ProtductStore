@@ -52,7 +52,7 @@ export function SearchBox({ value, onSearch }: { value: string; onSearch: (q: st
           window.clearTimeout(timer.current)
           timer.current = window.setTimeout(commit, DEBOUNCE_MS)
         }}
-        className="h-11 w-full rounded-full border border-line bg-surface pe-4 ps-11 text-sm transition-colors hover:border-muted focus:bg-white"
+        className="h-11 w-full rounded-pill border border-line bg-surface pe-4 ps-11 text-sm transition-colors hover:border-muted focus:bg-white"
       />
     </form>
   )

@@ -28,8 +28,8 @@ export function AuthSkeleton() {
           <div className="space-y-5">
             <SkeletonField />
             <SkeletonField />
-            <Skeleton className="h-11 rounded-full" />
-            {HAS_DEMO && <Skeleton className="h-11 rounded-full" />}
+            <Skeleton className="h-11 rounded-pill" />
+            {HAS_DEMO && <Skeleton className="h-11 rounded-pill" />}
           </div>
           <SkeletonLine className="mt-6 h-5" width="w-full" />
         </div>

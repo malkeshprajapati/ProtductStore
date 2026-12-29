@@ -4,17 +4,10 @@ import { Navigate, useLocation } from 'react-router'
 import { Field } from '@/components/ui/Field'
 import { FormError } from '@/features/auth/FormError'
 import { SubmitButton } from '@/features/auth/SubmitButton'
-import { AccountError, type AccountProblem } from '@/lib/account'
 import { HAS_DEMO, IS_LOCAL_FIREBASE, STORE_URL } from '@/lib/env'
 import { logIn, logInToDemo } from '@/lib/firebase'
 import { useSession } from '@/lib/session'
-
-const PROBLEMS: Partial<Record<AccountProblem, string>> = {
-  rejected: 'Incorrect email or password.',
-  notOwner: 'This account is for the store, not the admin panel.',
-  busy: 'Too many attempts. Wait a few minutes and try again.',
-  offline: 'The server could not be reached. Check your connection, then try again.',
-}
+import { explainAccountProblem } from './accountProblem'
 
 interface FormState {
   email: string
@@ -33,11 +26,7 @@ async function submit(_previous: FormState, form: FormData): Promise<FormState> 
     await (demo ? logInToDemo() : logIn(email, password, 'admin'))
     return { email }
   } catch (error) {
-    const problem = error instanceof AccountError ? error.problem : 'failed'
-    return {
-      email,
-      error: PROBLEMS[problem] ?? 'Something went wrong. Try again in a moment.',
-    }
+    return { email, error: explainAccountProblem(error) }
   }
 }
 

@@ -168,7 +168,7 @@ export function ActiveFilters({ filters, onChange }: Props) {
             type="button"
             aria-label={t('removeFilter', { name })}
             onClick={() => onChange(undo)}
-            className="flex min-h-10 max-w-full items-center gap-2 rounded-full bg-brand-soft px-4 font-bold text-brand hover:bg-brand hover:text-white"
+            className="flex min-h-10 max-w-full items-center gap-2 rounded-pill bg-brand-soft px-4 font-bold text-brand hover:bg-brand hover:text-white"
           >
             <bdi className="truncate">{name}</bdi>
             <X className="size-4 shrink-0" aria-hidden />

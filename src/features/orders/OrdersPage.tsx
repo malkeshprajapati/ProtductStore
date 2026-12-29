@@ -55,7 +55,7 @@ export function OrdersPage() {
                   />
                 ))}
               </div>
-              <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-bold">
+              <span className="rounded-pill bg-brand-soft px-3 py-1 text-xs font-bold">
                 {t(`status.${order.status}`)}
               </span>
               <span className="font-bold">

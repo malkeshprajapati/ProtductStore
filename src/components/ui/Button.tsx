@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react'
 import { Link } from 'react-router'
 
 const base =
-  'inline-flex h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60'
+  'inline-flex h-11 items-center justify-center gap-2 rounded-pill px-6 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60'
 const variants = {
   primary: 'bg-brand text-white hover:bg-brand-dark',
   secondary: 'border border-line bg-white text-ink hover:border-brand hover:text-brand',

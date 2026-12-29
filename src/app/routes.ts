@@ -164,6 +164,12 @@ const adminRoutes: RouteObject[] = [
             }),
           },
           {
+            path: 'profile',
+            lazy: async () => ({
+              Component: (await import('@/features/admin/AdminProfilePage')).AdminProfilePage,
+            }),
+          },
+          {
             path: 'activity',
             lazy: async () => ({
               Component: (await import('@/features/admin/ActivityPage')).ActivityPage,

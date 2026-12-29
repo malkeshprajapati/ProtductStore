@@ -13,9 +13,9 @@ export function CatalogSkeleton({ home }: { home: boolean }) {
           <SkeletonLine className="mt-1 h-5" width="w-24" />
         </div>
         <div className="flex w-full flex-wrap gap-3 sm:w-auto">
-          <Skeleton className="h-11 flex-1 rounded-full sm:w-40 sm:flex-none" />
-          <Skeleton className="h-11 flex-1 rounded-full sm:w-36 sm:flex-none" />
-          <Skeleton className="h-11 w-full rounded-full sm:w-28" />
+          <Skeleton className="h-11 flex-1 rounded-pill sm:w-40 sm:flex-none" />
+          <Skeleton className="h-11 flex-1 rounded-pill sm:w-36 sm:flex-none" />
+          <Skeleton className="h-11 w-full rounded-pill sm:w-28" />
         </div>
       </div>
       <ProductGridSkeleton />

@@ -1,4 +1,16 @@
 import { isLanguage, type Language } from '@/features/region/model'
+import {
+  DEFAULT_LOOK,
+  FONT_IDS,
+  FONTS,
+  FOOTERS,
+  HEADERS,
+  oneOf,
+  SHAPES,
+  shapeStyle,
+  type Look,
+  type Variables,
+} from './look'
 
 export interface SiteLink {
   label: string
@@ -33,7 +45,11 @@ export interface Site {
   address: string
   links: SiteLink[]
   pages: SitePage[]
+  /** Read it with `lookOf`; missing until it is changed. */
+  look?: Partial<Look>
 }
+
+export const lookOf = ({ look }: Pick<Site, 'look'>): Look => ({ ...DEFAULT_LOOK, ...look })
 
 export const DEFAULT_SITE: Site = {
   name: 'Store',
@@ -87,6 +103,20 @@ const isTranslations = (value: unknown, test: (item: unknown) => boolean) =>
   value !== null &&
   Object.entries(value).every(([language, item]) => isLanguage(language) && test(item))
 
+function isLook(value: unknown) {
+  if (typeof value !== 'object' || value === null) return false
+  const look = lookOf({ look: value })
+  const pictures = [look.icon, look.darkLogo, look.loginImage, look.shareImage]
+  return (
+    pictures.every((it) => typeof it === 'string' && isPicture(it)) &&
+    [look.shareTitle, look.shareText].every((it) => typeof it === 'string') &&
+    oneOf(FONT_IDS, look.font) &&
+    oneOf(SHAPES, look.shape) &&
+    oneOf(HEADERS, look.header) &&
+    oneOf(FOOTERS, look.footer)
+  )
+}
+
 /** Checks what an imported file says. */
 export function isSite(value: unknown): value is Site {
   const site = value as Site | null
@@ -97,6 +127,7 @@ export function isSite(value: unknown): value is Site {
     site.name !== '' &&
     typeof site.showName === 'boolean' &&
     isPicture(site.logo) &&
+    (site.look === undefined || isLook(site.look)) &&
     isColour(site.colour) &&
     isColour(site.darkColour) &&
     isTranslations(site.taglineTranslations, isText) &&
@@ -124,9 +155,12 @@ export function localizePage(page: SitePage, language: Language): SitePage {
   return { ...page, title: text?.title || page.title, body: text?.body || page.body }
 }
 
-/** Sets the store's colours wherever the result is used as a style. */
-export function brandStyle({ colour, darkColour }: Pick<Site, 'colour' | 'darkColour'>) {
-  const style: Record<`--color-${string}`, string> = {}
+/** Sets the store's colours, font and corners wherever the result is used as a style. */
+export function brandStyle(site: Pick<Site, 'colour' | 'darkColour' | 'look'>) {
+  const { colour, darkColour } = site
+  const { font, shape } = lookOf(site)
+  const style: Variables = shapeStyle(shape)
+  if (font !== DEFAULT_LOOK.font) style['--font-sans'] = FONTS[font].family
   if (colour !== DEFAULT_SITE.colour) {
     style['--color-brand'] = colour
     style['--color-brand-dark'] = `color-mix(in srgb, ${colour} 80%, black)`

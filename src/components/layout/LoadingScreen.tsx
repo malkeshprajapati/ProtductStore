@@ -16,8 +16,11 @@ import { ProductSkeleton } from '@/features/products/components/ProductSkeleton'
 import { readFilters } from '@/features/products/filters'
 import { ProfileSkeleton } from '@/features/profile/ProfileSkeleton'
 import { useDocumentLanguage, useRegion } from '@/features/region/useRegion'
+import { lastLook } from '@/features/site/lastLook'
+import { shapeStyle } from '@/features/site/look'
 import { useWishlist } from '@/features/wishlist/wishlist'
 import { AREA } from '@/lib/env'
+import { headerRow } from './headerRow'
 
 const titled = (content: ReactNode) => (
   <>
@@ -65,6 +68,7 @@ function PageSkeleton({ pathname, search }: { pathname: string; search: string }
 
 function StoreSkeleton(location: { pathname: string; search: string }) {
   const { t } = useRegion()
+  const { header, shape } = lastLook.get()
   useDocumentLanguage()
 
   return (
@@ -72,15 +76,15 @@ function StoreSkeleton(location: { pathname: string; search: string }) {
       {/^\/(login|register|reset-password)/.test(location.pathname) ? (
         <AuthSkeleton />
       ) : (
-        <div className="min-h-dvh">
+        <div className="min-h-dvh" style={shapeStyle(shape)}>
           <div className="border-b border-line">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-2 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-8 sm:px-6">
+            <div className={headerRow[header === 'centred' ? 'centred' : 'classic']}>
               <Skeleton className="my-1 me-auto h-9 w-32" />
-              <Skeleton className="order-last h-11 w-full rounded-full sm:order-none sm:max-w-2xl sm:flex-1" />
+              <Skeleton className="order-last h-11 w-full rounded-pill sm:order-none sm:max-w-2xl sm:flex-1" />
               <div className="flex items-center gap-3 sm:ms-auto">
                 <Skeleton className="h-6 w-12 sm:w-24" />
                 <Skeleton className="size-6 rounded-full" />
-                <Skeleton className="size-11 rounded-full sm:w-24" />
+                <Skeleton className="size-11 rounded-pill sm:w-24" />
               </div>
             </div>
             <div className="border-t border-line">

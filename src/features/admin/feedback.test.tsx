@@ -99,3 +99,20 @@ it('explains a wrong field beside it, and lets another field be the answer', asy
   await user.click(screen.getByRole('button', { name: 'Save country' }))
   expect(await screen.findByText(/^Changed country/)).toBeInTheDocument()
 })
+
+it('opens the owner’s profile from the header, and saves it', async () => {
+  const router = renderApp('/admin/pages')
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('link', { name: /^Your profile/ }))
+  expect(await screen.findByRole('heading', { name: 'Your profile' })).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/admin/profile')
+  const name = screen.getByLabelText('Full name')
+  await user.clear(name)
+  await user.type(name, 'Sam Lee')
+  await user.click(screen.getByRole('button', { name: 'Save profile' }))
+  expect(await screen.findByText('Profile saved')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Your profile, Sam Lee' })).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Email me a link' }))
+  expect(await screen.findByText(/^A link is on its way/)).toBeInTheDocument()
+})

@@ -12,7 +12,7 @@ function SummarySkeleton({ field }: { field?: boolean }) {
         <SkeletonLine className="h-10 border-t border-line pt-3" width="w-full" />
       </div>
       {field && <SkeletonField />}
-      <Skeleton className="h-11 rounded-full" />
+      <Skeleton className="h-11 rounded-pill" />
     </div>
   )
 }
@@ -28,7 +28,7 @@ export function CartSkeleton({ count }: { count: number }) {
               <SkeletonLine className="h-6" width="w-2/3" />
               <SkeletonLine className="mt-1 h-5" width="w-24" />
               <div className="mt-3 flex h-11 items-center justify-between">
-                <Skeleton className="h-11 w-32 rounded-full" />
+                <Skeleton className="h-11 w-32 rounded-pill" />
                 <Skeleton className="h-4 w-16" />
               </div>
             </div>
@@ -77,7 +77,7 @@ export function OrderListSkeleton() {
             <SkeletonLine className="mt-1 h-5" width="w-40" />
           </div>
           <Skeleton className="size-12" />
-          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-pill" />
           <Skeleton className="h-4 w-16" />
         </li>
       ))}

@@ -4,7 +4,9 @@ import { translate } from '@/features/region/messages'
 import type { Language } from '@/features/region/model'
 import { useRegion } from '@/features/region/useRegion'
 import { readCatalogue } from '@/features/store/db'
-import { brandStyle, DEFAULT_SITE, localizePage, type Site } from './model'
+import { lastLook } from './lastLook'
+import { loadFont } from './look'
+import { brandStyle, DEFAULT_SITE, localizePage, lookOf, type Site } from './model'
 
 function localizeSite(site: Site, language: Language): Site {
   const builtIn = site.tagline === DEFAULT_SITE.tagline && translate(language, language, 'tagline')
@@ -18,7 +20,12 @@ function localizeSite(site: Site, language: Language): Site {
 const siteQuery = queryOptions({
   // Under "products" because it is saved with them, and refreshes with them.
   queryKey: ['products', 'site'],
-  queryFn: async () => (await readCatalogue())?.site ?? DEFAULT_SITE,
+  queryFn: async () => {
+    const site = (await readCatalogue())?.site ?? DEFAULT_SITE
+    // First, so that the text does not change its shape while someone reads it.
+    await loadFont(lookOf(site).font)
+    return site
+  },
   staleTime: Infinity,
 })
 
@@ -31,19 +38,27 @@ export function useSite() {
   return { site, isPending }
 }
 
-/** Gives the page the store's colours and icon for as long as the caller is shown. */
+/** Gives the page the store's colours, font, corners and icon for as long as the caller is shown. */
 export function useBranding(site: Site) {
   useLayoutEffect(() => {
     const root = document.documentElement
     const style = Object.entries(brandStyle(site))
     for (const [name, value] of style) root.style.setProperty(name, value)
 
+    const { icon: picture, shape, header, shareText } = lookOf(site)
+    const last = lastLook.get()
+    if (last.shape !== shape || last.header !== header) lastLook.set({ shape, header })
+
+    const description = document.querySelector('meta[name=description]')
+    description?.setAttribute('content', shareText || site.tagline)
     const theme = document.querySelector('meta[name=theme-color]')
     const icon = document.querySelector('link[rel=icon]')
+    const touch = document.querySelector('link[rel=apple-touch-icon]')
     const before = [theme?.getAttribute('content'), icon?.getAttribute('href')] as const
     theme?.setAttribute('content', site.colour)
-    if (site.logo) {
-      icon?.setAttribute('href', site.logo)
+    if (picture || site.logo) {
+      icon?.setAttribute('href', picture || site.logo)
+      touch?.setAttribute('href', picture || site.logo)
       icon?.removeAttribute('type')
     }
     return () => {

@@ -13,6 +13,13 @@
   --color-positive: #3cb371;
   --color-positive-soft: #e6f5ec;
 
+  /* A strong mark and what is written on it. */
+  --color-accent: var(--color-brand);
+  --color-on-accent: #ffffff;
+
+  /* Buttons, boxes and labels. The owner chooses the corners; see features/site/look.ts. */
+  --radius-pill: 999px;
+
   --shadow-card: 0 1px 2px rgb(13 27 42 / 0.04), 0 12px 28px -8px rgb(13 27 42 / 0.16);
 }
 
@@ -44,6 +51,44 @@
 }
 
 /* Outside the layers, so that these win over the utilities on the elements. */
+
+/* A part on the store's colour: what is inside turns white, except in an .on-white part. */
+:root {
+  --page-brand: var(--color-brand);
+  --page-brand-dark: var(--color-brand-dark);
+  --page-brand-soft: var(--color-brand-soft);
+  --page-ink: var(--color-ink);
+  --page-muted: var(--color-muted);
+  --page-line: var(--color-line);
+  --page-surface: var(--color-surface);
+}
+
+.on-colour {
+  --color-brand: #ffffff;
+  --color-brand-dark: color-mix(in srgb, #ffffff 88%, var(--page-brand));
+  --color-brand-soft: rgb(0 0 0 / 0.22);
+  --color-ink: #ffffff;
+  --color-muted: #ffffff;
+  --color-line: rgb(255 255 255 / 0.25);
+  --color-surface: rgb(0 0 0 / 0.15);
+  --color-accent: #ffffff;
+  --color-on-accent: var(--page-brand);
+  background-color: var(--page-brand);
+  color: #ffffff;
+}
+
+.on-white {
+  --color-brand: var(--page-brand);
+  --color-brand-dark: var(--page-brand-dark);
+  --color-brand-soft: var(--page-brand-soft);
+  --color-ink: var(--page-ink);
+  --color-muted: var(--page-muted);
+  --color-line: var(--page-line);
+  --color-surface: var(--page-surface);
+  --color-accent: var(--page-brand);
+  --color-on-accent: #ffffff;
+  color: var(--page-ink);
+}
 
 /* The browser's own arrow touches the border. */
 select {

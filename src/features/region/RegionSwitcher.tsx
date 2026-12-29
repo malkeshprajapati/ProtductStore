@@ -16,7 +16,7 @@ export function RegionSwitcher() {
       <button
         type="button"
         popoverTarget={id}
-        className="flex h-11 items-center gap-2 rounded-full px-2 text-sm sm:px-3 font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+        className="flex h-11 items-center gap-2 rounded-pill px-2 text-sm sm:px-3 font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
       >
         <Globe className="size-4.5" aria-hidden />
         <span className="sr-only">{t('region')}: </span>
@@ -30,7 +30,7 @@ export function RegionSwitcher() {
         popover="auto"
         role="dialog"
         aria-label={t('region')}
-        className="m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl p-6 text-start text-ink shadow-card backdrop:bg-ink/50"
+        className="on-white m-auto w-[min(22rem,calc(100vw-2rem))] rounded-2xl p-6 text-start text-ink shadow-card backdrop:bg-ink/50"
       >
         <p className="mb-5 text-lg font-bold">{t('region')}</p>
         <label className="mb-4 block text-sm font-bold">
@@ -69,7 +69,7 @@ export function RegionSwitcher() {
           type="button"
           popoverTarget={id}
           popoverTargetAction="hide"
-          className="mt-6 h-11 w-full rounded-full bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark"
+          className="mt-6 h-11 w-full rounded-pill bg-brand text-sm font-bold text-white transition-colors hover:bg-brand-dark"
         >
           {t('done')}
         </button>

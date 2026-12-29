@@ -1,5 +1,5 @@
 import { sectionName, sectionsOf } from '@/features/home/model'
-import { DEFAULT_SITE } from '@/features/site/model'
+import { DEFAULT_SITE, lookOf, type Site } from '@/features/site/model'
 import type { HomeContent, StoreData } from './model'
 
 export interface Activity {
@@ -81,6 +81,12 @@ const FIELD_NAMES: Record<string, string> = {
   showName: 'name beside the logo',
   darkColour: 'dark colour',
   taglineTranslations: 'tagline translations',
+  darkLogo: 'logo for dark backgrounds',
+  shape: 'corners',
+  loginImage: 'login picture',
+  shareTitle: 'link preview',
+  shareText: 'link preview',
+  shareImage: 'link preview',
   titleTranslations: 'heading translations',
   startsOn: 'first day',
   endsOn: 'last day',
@@ -160,7 +166,8 @@ export function describeChange(before: StoreData, after: StoreData): string {
       detail: changedFields,
     }),
   )
-  const branding = changedFields({ ...site, pages: [] }, { ...nextSite, pages: [] })
+  const branded = (it: Site) => ({ ...it, pages: [], look: undefined, ...lookOf(it) })
+  const branding = changedFields(branded(site), branded(nextSite))
   if (branding) lines.push(`Changed the branding: ${branding}`)
   const { rates, defaultCountry, languages } = before.regions
   if (!same(rates, after.regions.rates)) lines.push('Changed exchange rates')

@@ -6,7 +6,15 @@ import { createStore, parseStore } from '@/features/store/model'
 import { setPreference } from '@/features/region/preference'
 import { setSession } from '@/lib/session'
 import { json, mockApi, renderApp, session } from '@/test/utils'
-import { contrastWithWhite, DEFAULT_SITE, hasBlanks, isSafeLink, type Site } from './model'
+import {
+  contrastWithWhite,
+  DEFAULT_SITE,
+  hasBlanks,
+  isSafeLink,
+  MIN_CONTRAST,
+  type Site,
+} from './model'
+import { THEMES } from './themes'
 
 const start = () => createStore([], ['beauty'])
 const saveSite = (change: Partial<Site>) =>
@@ -38,10 +46,21 @@ describe('checks', () => {
     expect(hasBlanks('See [My orders](/orders)')).toBe(false)
   })
 
+  it('offers only themes on which white text can be read', () => {
+    for (const { name, colour, darkColour } of THEMES) {
+      expect(contrastWithWhite(colour), name).toBeGreaterThan(MIN_CONTRAST)
+      expect(contrastWithWhite(darkColour), name).toBeGreaterThan(MIN_CONTRAST)
+    }
+  })
+
   it('refuses an imported file with an unsafe link, and accepts one without branding', () => {
     const file = (site?: unknown) => JSON.stringify({ ...start(), site })
     expect(parseStore(file()).site).toBeUndefined()
     expect(parseStore(file(DEFAULT_SITE)).site).toEqual(DEFAULT_SITE)
+    expect(parseStore(file({ ...DEFAULT_SITE, look: { font: 'modern' } })).site!.look).toEqual({ font: 'modern' })
+    for (const look of [{ font: 'comic' }, { icon: 'javascript:alert(1)' }]) {
+      expect(() => parseStore(file({ ...DEFAULT_SITE, look }))).toThrow('branding or pages')
+    }
     const links = [{ label: 'x', url: 'javascript:alert(1)' }]
     expect(() => parseStore(file({ ...DEFAULT_SITE, links }))).toThrow('branding or pages')
   })
@@ -86,6 +105,27 @@ it('shows the owner’s name, colours, footer and pages', async () => {
   expect(await main.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument()
 })
 
+it('shows the owner’s style, and takes it away in the admin panel', async () => {
+  document.head.innerHTML = '<link rel="icon" href="/favicon.svg" type="image/svg+xml">'
+  const look = { shape: 'square', font: 'classic', header: 'coloured', footer: 'simple', icon: 'https://a.test/i.png', darkLogo: 'https://a.test/light.png' } as const
+  await saveSite({ name: 'Lotus', logo: 'https://a.test/logo.png', showName: false, look })
+  setSession(session)
+  const router = renderApp('/cart')
+  const footer = within(await screen.findByRole('contentinfo'))
+  const root = document.documentElement.style
+  expect(root.getPropertyValue('--radius-pill')).toBe('2px')
+  expect(root.getPropertyValue('--font-sans')).toContain('Noto Serif')
+  expect(document.querySelector('link[rel=icon]')).toHaveAttribute('href', 'https://a.test/i.png')
+  expect(within(screen.getByRole('banner')).getByAltText('Lotus')).toHaveAttribute('src', look.darkLogo)
+  expect(footer.getByAltText('Lotus')).toHaveAttribute('src', 'https://a.test/logo.png')
+  expect(footer.queryByRole('link', { name: 'My orders' })).not.toBeInTheDocument()
+
+  await act(() => router.navigate('/admin/branding'))
+  await screen.findByLabelText('Store name')
+  expect(root.getPropertyValue('--radius-pill')).toBe('')
+  expect(document.querySelector('link[rel=icon]')).toHaveAttribute('href', '/favicon.svg')
+})
+
 it('shows one outline of the page, and nothing else, until the store is known', async () => {
   await saveSite({ name: 'Lotus' })
   renderApp('/cart')
@@ -128,6 +168,32 @@ describe('the admin panel', () => {
     expect(store.site!.links).toEqual([{ label: 'Instagram', url: 'https://instagram.com/lotus' }])
     expect(store.site!.pages).toEqual([page])
     expect(store.activity[0]!.text).toBe('Changed the branding: name, links')
+  })
+
+  it('applies a theme and a style, and says what changed', async () => {
+    await saveSite({ name: 'Lotus' })
+    renderApp('/admin/branding')
+    const user = userEvent.setup()
+    expect(await screen.findByRole('button', { name: 'Ocean' })).toBePressed()
+    await user.click(screen.getByRole('button', { name: 'Graphite' }))
+    expect(screen.getByRole('button', { name: 'Graphite' })).toBePressed()
+    expect(screen.getByRole('button', { name: 'Ocean' })).not.toBePressed()
+    expect(screen.getByLabelText('Main colour')).toHaveValue('#333f4d')
+    expect(screen.getByRole('radio', { name: 'Square' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'Soft' }))
+    expect(screen.getByRole('button', { name: 'Graphite' })).not.toBePressed()
+    await user.type(screen.getByLabelText('Or the icon’s address'), 'nonsense')
+    await user.click(screen.getByRole('button', { name: 'Save branding' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('https://')
+
+    await user.clear(screen.getByLabelText('Or the icon’s address'))
+    await user.click(screen.getByRole('button', { name: 'Save branding' }))
+    await waitFor(async () => expect((await readStore())?.site?.look?.shape).toBe('soft'))
+    const { site, activity } = (await readStore())!
+    expect(site).toMatchObject({ name: 'Lotus', colour: '#333f4d', look: { header: 'centred' } })
+    expect(activity[0]!.text).toBe(
+      'Changed the branding: colour, dark colour, font, corners, header, footer',
+    )
   })
 
   it('writes a page from an outline, but does not show it with blanks', async () => {

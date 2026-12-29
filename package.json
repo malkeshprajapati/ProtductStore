@@ -19,6 +19,14 @@
     "test:rules": "npx firebase-tools@16 emulators:exec --project demo-store --only auth,firestore \"vitest run --config vitest.rules.config.ts\""
   },
   "dependencies": {
+    "@fontsource-variable/cairo": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/noto-naskh-arabic": "^6.0.0",
+    "@fontsource-variable/noto-sans-arabic": "^6.0.0",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-serif": "^6.0.1",
+    "@fontsource-variable/noto-serif-devanagari": "^6.0.0",
+    "@fontsource/poppins": "^6.0.0",
     "@tanstack/react-query": "^5.108.11",
     "firebase": "^13.5.1",
     "lucide-react": "^1.96.0",

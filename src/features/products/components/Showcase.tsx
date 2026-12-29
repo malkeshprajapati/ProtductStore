@@ -125,8 +125,8 @@ const outlines: Record<SectionType, ReactNode> = {
         <SkeletonLine light className="mt-5 h-7" width="w-96" />
         <SkeletonLine light className="h-7" width="w-40" />
         <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-          <Skeleton light className="h-11 rounded-full sm:w-40" />
-          <Skeleton light className="h-11 rounded-full sm:w-34" />
+          <Skeleton light className="h-11 rounded-pill sm:w-40" />
+          <Skeleton light className="h-11 rounded-pill sm:w-34" />
         </div>
       </div>
       <div className="grid grid-cols-4 gap-3 lg:grid-cols-2 lg:gap-4">

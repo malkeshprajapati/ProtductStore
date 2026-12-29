@@ -19,7 +19,7 @@ export function CartLink() {
     >
       <ShoppingCart className="size-5" aria-hidden />
       {count > 0 && (
-        <span className="absolute end-0 top-0.5 min-w-5 rounded-full bg-brand px-1 text-center text-xs leading-5 font-bold text-white">
+        <span className="absolute end-0 top-0.5 min-w-5 rounded-full bg-accent px-1 text-center text-xs leading-5 font-bold text-on-accent">
           {count > 99 ? `${number(99)}+` : number(count)}
         </span>
       )}

@@ -37,8 +37,10 @@ The API defaults to `https://dummyjson.com`. To use another, copy `.env.example`
 Open `/admin` to manage products, stock, categories, the home page, branding, pages, countries,
 translations, orders, returns, coupons, customers and reviews, and to see sales.
 
-**Branding** sets the store's name, logo, colours, tagline, contact details and footer links. **Pages**
-holds the owner's own pages, such as About or Returns, shown at `/pages/<name>` and linked from the
+**Branding** sets the store's name, logos, icon, colours, font, corners, header and footer style, login
+picture, tagline, link preview, contact details and footer links. Ready-made themes set the colours and
+style together. `features/site/look.ts` lists the choices; fonts are part of the website, and a browser
+downloads only the one in use. **Pages** holds the owner's own pages, such as About or Returns, shown at `/pages/<name>` and linked from the
 footer. They are written as text with a few marks (`## heading`, `- item`, `**bold**`,
 `[link](https://…)`), which `features/site/RichText.tsx` lays out without ever using HTML. The outlines
 offered for new pages are only a start: have the privacy and terms pages checked by someone who knows
@@ -49,6 +51,8 @@ always there and can be moved or hidden. Sliding banners, product rows, promo ti
 us" can be added, up to 15 sections in all, each with optional first and last days and its own Arabic
 and Hindi texts. They are kept in `settings/home` with their pictures, which are shrunk and may take up
 about 700 KB together. `features/home/model.ts` describes them.
+
+The owner's own name, phone and password are under their name at the top of the panel.
 
 **Data** exports a copy, imports a catalogue and goes back to the original one. The first save sets up
 an empty store from the demo catalogue.
@@ -82,6 +86,13 @@ technical could change the account's password. Turn it on only for a store that 
 
 Never give `DEMO_PASSWORD` a name starting with `VITE_`, which would publish it. Remove it to turn the
 login off. It does not run with `npm run dev`; `npm run dev:local` has test accounts instead.
+
+## Link previews and home screen
+
+WhatsApp, Facebook and others do not run the app, so on Netlify `netlify/edge-functions/share.ts` puts
+the store's name, text and picture into the page for them. `netlify/functions/brand.ts` serves the
+manifest, icon and shared picture. Both read the public branding, at most once in five minutes, and do
+nothing on the admin website. They do not run with `npm run dev`.
 
 ## Data
 
